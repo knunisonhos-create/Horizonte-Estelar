@@ -65,11 +65,7 @@ const BASE_ABILITIES: SpecialAbilityDef[] = [
     scope: 'forma_vida',
     ownerName: 'Humanoides',
     kind: 'diplomacia_passiva',
-<<<<<<< HEAD
     summary: 'Licença automática em mundos Humanoides · +15% Reputação',
-=======
-    summary: 'Licença automática em mundos Humanoides +15% Reputação',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     description: 'Protocolo social versátil que garante livre extração em sistemas Humanoides neutros e amplia reputação em missões.',
   },
   {
@@ -100,11 +96,7 @@ const BASE_ABILITIES: SpecialAbilityDef[] = [
     scope: 'forma_vida',
     ownerName: 'Plantídeos',
     kind: 'passiva',
-<<<<<<< HEAD
     summary: 'Passiva: a seiva viva recupera a saúde da tripulação · -30% Mantimentos',
-=======
-    summary: 'Passiva: a seiva viva recupera a saúde da tripulação e reduz mantimentos',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     description: 'Tecidos simbióticos convertem luz em vigor. A tripulação recupera saúde aos poucos, mesmo fora da enfermaria.',
     healthRegenPerSec: 0.05,
   },
@@ -136,11 +128,7 @@ const BASE_ABILITIES: SpecialAbilityDef[] = [
     scope: 'forma_vida',
     ownerName: 'Anfíbios Aqualíferos',
     kind: 'exploracao_passiva',
-<<<<<<< HEAD
     summary: 'Passiva: +28 Exploração em expedições planetárias',
-=======
-    summary: 'Passiva: +28 Exploração & reduz dano ambiental em solo',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     description: 'Sensores hidrodinâmicos detectam perigos geológicos e fauna rara antes da aproximação.',
   },
 
@@ -151,11 +139,7 @@ const BASE_ABILITIES: SpecialAbilityDef[] = [
     scope: 'raca',
     ownerName: 'Solarianos',
     kind: 'diplomacia_passiva',
-<<<<<<< HEAD
     summary: 'Licença automática em sistemas Mercantis e Reformistas',
-=======
-    summary: 'Licença automática em sistemas pacíficos · +8% lucro comercial',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     description: 'Credencial histórica Solariana reconhecida nos portos mercantis e reformistas da galáxia.',
   },
   {
@@ -285,13 +269,8 @@ const BASE_ABILITIES: SpecialAbilityDef[] = [
     scope: 'raca',
     ownerName: 'Litóides de Basalto',
     kind: 'passiva',
-<<<<<<< HEAD
     summary: 'Passiva: +15% velocidade de extração mineral',
     description: 'Sintonia com campos gravitacionais planetários estabiliza brocas durante a mineração.',
-=======
-    summary: 'Passiva: +30% velocidade de extração & +22 Casco base',
-    description: 'Sintonia com campos gravitacionais planetários estabiliza brocas e reforça a fuselagem.',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   },
   {
     id: 'hab_sp_drakolitos',
@@ -321,13 +300,8 @@ const BASE_ABILITIES: SpecialAbilityDef[] = [
     scope: 'raca',
     ownerName: 'Vespídeos de Mel',
     kind: 'diplomacia_passiva',
-<<<<<<< HEAD
     summary: 'Passiva: +6% lucro comercial nas rotas estelares',
     description: 'Organização de enxame otimiza as trocas comerciais em cada estação visitada.',
-=======
-    summary: 'Passiva: +40 compartimento de carga · -25% gasto de combustível & mantimentos',
-    description: 'Organização de enxame otimiza cada centímetro de estoque e rota de viagem.',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   },
   {
     id: 'hab_sp_krikkari',
@@ -414,13 +388,8 @@ const FACTION_ABILITIES: SpecialAbilityDef[] = FACTIONS.map((fac) => {
       scope: 'faccao',
       ownerName: fac.name,
       kind: 'diplomacia_passiva',
-<<<<<<< HEAD
       summary: `Passiva: Licença livre na espécie · +10% lucro comercial`,
       description: `Selo econômico exclusivo de ${fac.name}, liberando extração na espécie natal e ampliando margens comerciais.`,
-=======
-      summary: `Passiva: +10% lucro comercial · +55 Carga · Licença livre em ${fac.speciesId}`,
-      description: `Selo econômico exclusivo de ${fac.name}, otimizando tarifas portuárias e capacidade logística.`,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     };
   }
   if (isTrad) {
@@ -442,13 +411,8 @@ const FACTION_ABILITIES: SpecialAbilityDef[] = FACTIONS.map((fac) => {
     scope: 'faccao',
     ownerName: fac.name,
     kind: 'exploracao_passiva',
-<<<<<<< HEAD
     summary: `Passiva: +22% Extração · -16% Combustível`,
     description: `Pesquisa aplicada exclusiva de ${fac.name}, elevando eficiência de saltos e mineração planetária.`,
-=======
-    summary: `Passiva: +22% Extração · -16% Combustível · +22 Exploração`,
-    description: `Pesquisa aplicada exclusiva de ${fac.name}, elevando eficiência de saltos, mineração e ciência planetária.`,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   };
 });
 
@@ -468,20 +432,11 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       id: 'lf_hum_diplomacia',
       label: 'Protocolo Diplomático Humanoide',
       categoryTag: 'Habilidade de Forma de Vida',
-<<<<<<< HEAD
       hint: 'Habilidade: Pacto de Fronteira Aberta · +15% Reputação',
       consequenceText: 'Seu carisma social abre portos humanoides e amplia sua reputação diplomática.',
       effects: {
         grantAbilityId: 'hab_lf_humanoide_tratado',
         bonusModifiers: { renownGainMult: 1.15 },
-=======
-      hint: 'Habilidade: Pacto de Fronteira Aberta · +15% Reputação · +6% Comércio',
-      consequenceText: 'Seu carisma social abre portos humanoides e garante licenças automáticas na espécie natal.',
-      effects: {
-        grantAbilityId: 'hab_lf_humanoide_tratado',
-        bonusModifiers: { renownGainMult: 1.15, tradePriceBonus: 0.06 },
-        unlockHomeSectorLicenses: true,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -502,17 +457,10 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       id: 'lf_hum_logistica',
       label: 'Adaptação Logística Versátil',
       categoryTag: 'Bônus Fixo de Área',
-<<<<<<< HEAD
       hint: '+45 Carga permanente · -18% gasto de Mantimentos',
       consequenceText: 'Treinamento multifuncional otimiza o compartimento de carga e a dieta de longa viagem.',
       effects: {
         bonusModifiers: { cargoFlatBonus: 45, supplyCostMult: 0.82 },
-=======
-      hint: '+45 Carga permanente · -18% gasto de Mantimentos · +12% Extração',
-      consequenceText: 'Treinamento multifuncional otimiza o compartimento de carga e a dieta de longa viagem.',
-      effects: {
-        bonusModifiers: { cargoFlatBonus: 45, supplyCostMult: 0.82, minerRateMult: 1.12 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -534,17 +482,10 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       id: 'lf_esp_plasma',
       label: 'Sintonizador de Escudos Etéricos',
       categoryTag: 'Bônus Fixo de Área',
-<<<<<<< HEAD
       hint: '+28% Capacidade de Escudos · +30% Recarga de Escudos',
       consequenceText: 'Campos magnéticos biológicos amplificam permanentemente todos os escudos equipados.',
       effects: {
         bonusModifiers: { shieldCapMult: 1.28, shieldRegenMult: 1.3 },
-=======
-      hint: '+28% Capacidade de Escudos · +30% Recarga de Escudos · +15% Furtividade',
-      consequenceText: 'Campos magnéticos biológicos amplificam permanentemente todos os escudos equipados.',
-      effects: {
-        bonusModifiers: { shieldCapMult: 1.28, shieldRegenMult: 1.3, cloakBonus: 0.15 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -605,19 +546,11 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       id: 'lf_pla_foto',
       label: 'Rede Vascular Fotossintética',
       categoryTag: 'Habilidade Biológica',
-<<<<<<< HEAD
       hint: 'Habilidade: Simbiose Fotossintética · -30% Mantimentos',
       consequenceText: 'Raízes fotossintéticas crescem pelo convés sustentando a saúde da tripulação e reduzindo mantimentos.',
       effects: {
         grantAbilityId: 'hab_lf_plantideo_fotossintese',
         bonusModifiers: { supplyCostMult: 0.7 },
-=======
-      hint: 'Habilidade: Simbiose Fotossintética · +1.1 Casco/s · -30% Mantimentos',
-      consequenceText: 'Raízes fotossintéticas crescem pelo convés sustentando tripulação e reparando o casco.',
-      effects: {
-        grantAbilityId: 'hab_lf_plantideo_fotossintese',
-        bonusModifiers: { hullRegenPerSec: 1.1, supplyCostMult: 0.7 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -626,19 +559,11 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       label: 'Simbiose de Esporos Biológicos',
       categoryTag: 'Tecnologia Botânica',
       previewEquipment: { category: 'extractor', itemId: 'coletor_biologico_mk1' },
-<<<<<<< HEAD
       hint: 'Extrator: Coletor Biológico de Esporos · +24 Exploração',
       consequenceText: 'Você equipa coletores vivos que captam biomassa e ampliam a exploração sem danificar o solo.',
       effects: {
         giveEquipment: [{ category: 'extractor', itemId: 'coletor_biologico_mk1' }],
         bonusModifiers: { explorerBonus: 24 },
-=======
-      hint: 'Extrator: Coletor Biológico de Esporos · +24 Exploração · +15% Mineração',
-      consequenceText: 'Você equipa coletores vivos que captam biomassa, fungos e compostos raros sem danificar o solo.',
-      effects: {
-        giveEquipment: [{ category: 'extractor', itemId: 'coletor_biologico_mk1' }],
-        bonusModifiers: { explorerBonus: 24, minerRateMult: 1.15 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -647,19 +572,11 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       label: 'Imunidade Celular Antitóxica',
       categoryTag: 'Bônus Fixo de Área',
       previewEquipment: { category: 'suit', itemId: 'prot_toxicidade' },
-<<<<<<< HEAD
       hint: 'Traje: Filtro Antitóxico · +30% Resistência Ambiental',
       consequenceText: 'Sua fisiologia vegetal filtra gases letais e fortalece a proteção da expedição.',
       effects: {
         giveEquipment: [{ category: 'suit', itemId: 'prot_toxicidade' }],
         bonusModifiers: { hazardResistBonus: 0.3 },
-=======
-      hint: 'Traje: Filtro Antitóxico · +30 Resistência Ambiental · +20 Casco fixo',
-      consequenceText: 'Sua fisiologia vegetal filtra gases letais e fortalece a resistência biológica da nave.',
-      effects: {
-        giveEquipment: [{ category: 'suit', itemId: 'prot_toxicidade' }],
-        bonusModifiers: { hazardResistBonus: 0.3, hullFlatBonus: 20 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -693,19 +610,11 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       label: 'Exoesqueleto Mineral Subterrâneo',
       categoryTag: 'Tecnologia Grutoide',
       previewEquipment: { category: 'suit', itemId: 'prot_pressao' },
-<<<<<<< HEAD
       hint: 'Traje: Exoesqueleto Alta Pressão · +20% Resist. Riscos',
       consequenceText: 'Blindagem cristalina suporta gravidades extremas e cavernas profundas.',
       effects: {
         giveEquipment: [{ category: 'suit', itemId: 'prot_pressao' }],
         bonusModifiers: { hazardResistBonus: 0.2 },
-=======
-      hint: 'Traje: Exoesqueleto Alta Pressão · +20 Exploração · +20 Resist. Riscos',
-      consequenceText: 'Blindagem cristalina suporta gravidades extremas e cavernas profundas.',
-      effects: {
-        giveEquipment: [{ category: 'suit', itemId: 'prot_pressao' }],
-        bonusModifiers: { explorerBonus: 20, hazardResistBonus: 0.2 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -727,17 +636,10 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       id: 'lf_ins_colmeia',
       label: 'Metabolismo Eficiente de Colmeia',
       categoryTag: 'Bônus Fixo de Área',
-<<<<<<< HEAD
       hint: '-28% Consumo de Mantimentos · -16% Combustível',
       consequenceText: 'Logística quitinosa otimiza o consumo energético e reduz drasticamente gastos de viagem.',
       effects: {
         bonusModifiers: { supplyCostMult: 0.72, fuelCostMult: 0.84 },
-=======
-      hint: '-28% Consumo de Mantimentos · -16% Combustível · +40 Carga',
-      consequenceText: 'Logística quitinosa otimiza o consumo energético e libera espaço útil no compartimento de carga.',
-      effects: {
-        bonusModifiers: { supplyCostMult: 0.72, fuelCostMult: 0.84, cargoFlatBonus: 40 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -746,19 +648,11 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       label: 'Antenas Químicas & Cortador',
       categoryTag: 'Tecnologia Insectoide',
       previewEquipment: { category: 'suit', itemId: 'cortador_plasma' },
-<<<<<<< HEAD
       hint: 'Traje: Cortador de Plasma Portátil · +12% Furtividade',
       consequenceText: 'Ferramentas cirúrgicas e sensores químicos reduzem o risco de emboscadas.',
       effects: {
         giveEquipment: [{ category: 'suit', itemId: 'cortador_plasma' }],
         bonusModifiers: { cloakBonus: 0.12 },
-=======
-      hint: 'Traje: Cortador de Plasma Portátil · +20 Exploração · +12% Furtividade',
-      consequenceText: 'Ferramentas cirúrgicas e sensores químicos detectam emboscadas antes do ataque.',
-      effects: {
-        giveEquipment: [{ category: 'suit', itemId: 'cortador_plasma' }],
-        bonusModifiers: { explorerBonus: 20, cloakBonus: 0.12 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -768,19 +662,11 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       id: 'lf_anf_eco',
       label: 'Sonar Bioluminescente Abissal',
       categoryTag: 'Habilidade de Exploração',
-<<<<<<< HEAD
       hint: 'Habilidade: Ecolocalização Abissal · +28 Exploração',
       consequenceText: 'Sua percepção subaquática guia expedições por mares ácidos e fossas escuras.',
       effects: {
         grantAbilityId: 'hab_lf_anfibio_pressao',
         bonusModifiers: { explorerBonus: 28 },
-=======
-      hint: 'Habilidade: Ecolocalização Abissal · +28 Exploração · +22 Resist. Riscos',
-      consequenceText: 'Sua percepção subaquática guia expedições por mares ácidos e fossas escuras.',
-      effects: {
-        grantAbilityId: 'hab_lf_anfibio_pressao',
-        bonusModifiers: { explorerBonus: 28, hazardResistBonus: 0.22 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -789,19 +675,11 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       label: 'Sifão Hidropressurizado Orbital',
       categoryTag: 'Tecnologia Aqualífera',
       previewEquipment: { category: 'extractor', itemId: 'bomba_liquida_mk1' },
-<<<<<<< HEAD
       hint: 'Extrator: Bomba Líquida Orbital · +22% Extração',
       consequenceText: 'Bombas criogênicas e líquidas extraem oceanos, gelo e magma com extrema eficiência.',
       effects: {
         giveEquipment: [{ category: 'extractor', itemId: 'bomba_liquida_mk1' }],
         bonusModifiers: { minerRateMult: 1.22 },
-=======
-      hint: 'Extrator: Bomba Líquida Orbital · +22% Extração · +40 Carga',
-      consequenceText: 'Bombas criogênicas e líquidas extraem oceanos, gelo e magma com extrema eficiência.',
-      effects: {
-        giveEquipment: [{ category: 'extractor', itemId: 'bomba_liquida_mk1' }],
-        bonusModifiers: { minerRateMult: 1.22, cargoFlatBonus: 40 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -810,19 +688,11 @@ export const LIFEFORM_ORIGIN_CHOICES: Record<LifeFormId, VisualNovelChoice[]> = 
       label: 'Sangue Criogênico Pressurizado',
       categoryTag: 'Bônus Fixo de Área',
       previewEquipment: { category: 'suit', itemId: 'prot_frio' },
-<<<<<<< HEAD
       hint: 'Traje: Isolamento Criogênico · +25% Escudos',
       consequenceText: 'Membranas adaptadas a altas pressões protegem você e estabilizam escudos térmicos.',
       effects: {
         giveEquipment: [{ category: 'suit', itemId: 'prot_frio' }],
         bonusModifiers: { shieldCapMult: 1.25 },
-=======
-      hint: 'Traje: Isolamento Criogênico · +25% Escudos · +0.6 Casco/s passivo',
-      consequenceText: 'Membranas adaptadas a altas pressões protegem você e estabilizam escudos térmicos.',
-      effects: {
-        giveEquipment: [{ category: 'suit', itemId: 'prot_frio' }],
-        bonusModifiers: { shieldCapMult: 1.25, hullRegenPerSec: 0.6 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       },
       nextNodeId: 'open_3',
     },
@@ -860,7 +730,6 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'weapon',
     techId: 'laser_helio_solariano',
     techLabel: 'Emissor Solar de Solis',
-<<<<<<< HEAD
     techHint: 'Arma Nv 2 Exclusiva (16 DPS Laser, Alc. 22)',
     stage1BonusTitle: 'Carta de Rotas Mercantis Solis',
     stage1BonusHint: '+12% Lucro Comercial fixo · +50 Carga permanente',
@@ -868,15 +737,6 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     stage1SecondaryMod: { tradePriceBonus: 0.06 },
     stage3SecLabel: 'Navegador de Longo Alcance Solis',
     stage3SecHint: 'Motor Setorial Mk.II (24 a.l.) · -12% Consumo de Combustível',
-=======
-    techHint: 'Arma Nv 2 Exclusiva (16 DPS Laser, Alc. 22) + +6% Comércio',
-    stage1BonusTitle: 'Carta de Rotas Mercantis Solis',
-    stage1BonusHint: '+12% Lucro Comercial fixo · +50 Carga permanente · +15 Reputação',
-    stage1BonusMod: { tradePriceBonus: 0.12, cargoFlatBonus: 50 },
-    stage1SecondaryMod: { tradePriceBonus: 0.06 },
-    stage3SecLabel: 'Navegador de Longo Alcance Solis',
-    stage3SecHint: 'Motor Setorial Mk.II (24 a.l.) + Scanner de Longo Alcance',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'jumpDrive', itemId: 'motor_setorial_mk2' },
     stage3SecMod: { fuelCostMult: 0.88 },
   },
@@ -893,11 +753,7 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     stage1BonusMod: { combatDpsMult: 1.2, warScoreMult: 1.3 },
     stage1SecondaryMod: { combatDpsMult: 1.08 },
     stage3SecLabel: 'Projeto Tático: Corveta de Patrulha',
-<<<<<<< HEAD
     stage3SecHint: 'Projeto desbloqueado: Corveta de Patrulha · +25 Casco fixo',
-=======
-    stage3SecHint: 'Projeto desbloqueado: Corveta de Patrulha + +25 Casco fixo',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3BlueprintId: 'bp_corveta_patrulha',
     stage3SecMod: { hullFlatBonus: 25 },
   },
@@ -910,19 +766,11 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Lança Sombria de Nyx',
     techHint: 'Arma Nv 2 Exclusiva (21 DPS Plasma, Alc. 23)',
     stage1BonusTitle: 'Protocolo de Vigilância Oculta',
-<<<<<<< HEAD
     stage1BonusHint: '+25% Furtividade · +18% Chance de Fuga',
     stage1BonusMod: { cloakBonus: 0.25, fleeBonusPct: 18 },
     stage1SecondaryMod: { cloakBonus: 0.1 },
     stage3SecLabel: 'Módulo de Camuflagem & Scanner Nyx',
     stage3SecHint: 'Camuflagem Tática (-45% risco) · +14 Exploração',
-=======
-    stage1BonusHint: '+25% Furtividade · +18% Chance de Fuga · +12% DPS · -15% Combustível',
-    stage1BonusMod: { cloakBonus: 0.25, fleeBonusPct: 18, combatDpsMult: 1.12, fuelCostMult: 0.85 },
-    stage1SecondaryMod: { cloakBonus: 0.1, fleeBonusPct: 8 },
-    stage3SecLabel: 'Módulo de Camuflagem & Scanner Nyx',
-    stage3SecHint: 'Camuflagem Tática (-45% risco) + Escudo Defletor',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'utility', itemId: 'camuflagem_tatica' },
     stage3SecMod: { explorerBonus: 14 },
   },
@@ -935,19 +783,11 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Véu Harmônico Luminar',
     techHint: 'Escudo Exclusivo (+75 Cap., 7.2/s recarga, 65% anti-plasma)',
     stage1BonusTitle: 'Sinfonia Fotônica Orbital',
-<<<<<<< HEAD
     stage1BonusHint: '+35% Recarga de Escudos · -20% Combustível',
     stage1BonusMod: { shieldRegenMult: 1.35, fuelCostMult: 0.8 },
     stage1SecondaryMod: { shieldCapMult: 1.15 },
     stage3SecLabel: 'Coletor Atmosférico de Éter',
     stage3SecHint: 'Extrator: Aspirador Gasoso Nv 3 · +20% Taxa de Extração',
-=======
-    stage1BonusHint: '+35% Recarga de Escudos · +12% Chance de Fuga · -20% Combustível · +15% Reputação',
-    stage1BonusMod: { shieldRegenMult: 1.35, fleeBonusPct: 12, fuelCostMult: 0.8, renownGainMult: 1.15 },
-    stage1SecondaryMod: { shieldCapMult: 1.15 },
-    stage3SecLabel: 'Coletor Atmosférico de Éter',
-    stage3SecHint: 'Extrator: Aspirador Gasoso Nv 3 + +20% Taxa de Extração',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'extractor', itemId: 'coletor_atmosferico_mk2' },
     stage3SecMod: { minerRateMult: 1.2 },
   },
@@ -960,19 +800,11 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Arco Gama de Pulsar',
     techHint: 'Arma Nv 2 Exclusiva (24 DPS Laser, Cadência 2.5/s)',
     stage1BonusTitle: 'Fúria Eletromagnética Estelar',
-<<<<<<< HEAD
     stage1BonusHint: '+22% Dano (DPS) · +20% Capacidade de Escudo',
     stage1BonusMod: { combatDpsMult: 1.22, shieldCapMult: 1.2 },
     stage1SecondaryMod: { combatDpsMult: 1.1 },
     stage3SecLabel: 'Blindagem Anti-Radiação & Traje Pulsar',
     stage3SecHint: 'Blindagem Anti-Radiação · +25% Capacidade de Escudos',
-=======
-    stage1BonusHint: '+22% Dano (DPS) · +20% Capacidade de Escudo · +20% Guerra Galáctica',
-    stage1BonusMod: { combatDpsMult: 1.22, shieldCapMult: 1.2, warScoreMult: 1.2 },
-    stage1SecondaryMod: { combatDpsMult: 1.1 },
-    stage3SecLabel: 'Blindagem Anti-Radiação & Traje Pulsar',
-    stage3SecHint: 'Blindagem Anti-Radiação + +25% Capacidade de Escudos',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'suit', itemId: 'prot_radiacao' },
     stage3SecMod: { shieldCapMult: 1.25 },
   },
@@ -985,19 +817,11 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Manto Refrator Umbral',
     techHint: 'Escudo Exclusivo (+70 Cap., Reflete 14% do dano ao atacante)',
     stage1BonusTitle: 'Cartografia de Fendas & Nebulosas',
-<<<<<<< HEAD
     stage1BonusHint: '+26% Furtividade · +25 Exploração',
     stage1BonusMod: { cloakBonus: 0.26, explorerBonus: 25 },
     stage1SecondaryMod: { cloakBonus: 0.1 },
     stage3SecLabel: 'Propulsor de Fenda & Scanner Profundo',
     stage3SecHint: 'Scanner Longo Alcance · +22% Extração de Energia',
-=======
-    stage1BonusHint: '+26% Furtividade · +14% Chance de Fuga · +25 Exploração · -18% Combustível',
-    stage1BonusMod: { cloakBonus: 0.26, fleeBonusPct: 14, explorerBonus: 25, fuelCostMult: 0.82 },
-    stage1SecondaryMod: { cloakBonus: 0.1 },
-    stage3SecLabel: 'Propulsor de Fenda & Scanner Profundo',
-    stage3SecHint: 'Scanner Longo Alcance + +22% Extração de Energia',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'utility', itemId: 'scanner_longo_alcance' },
     stage3SecMod: { minerRateMult: 1.22 },
   },
@@ -1008,7 +832,6 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'extractor',
     techId: 'broca_pesada_silicoide',
     techLabel: 'Perfuratriz de Forja Ferronita',
-<<<<<<< HEAD
     techHint: 'Extrator Nv 3 (2.2/s)',
     stage1BonusTitle: 'Maestria Metalúrgica dos Fundidores',
     stage1BonusHint: '+65 Carga fixa · +25% Mineração',
@@ -1016,15 +839,6 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     stage1SecondaryMod: { minerRateMult: 1.12 },
     stage3SecLabel: 'Projeto: Cargueiro Interestelar',
     stage3SecHint: 'Projeto Cargueiro Interestelar · Contêiner Gravitacional (+90 Carga)',
-=======
-    techHint: 'Extrator Nv 3 (2.2/s) + +18% Velocidade de Mineração',
-    stage1BonusTitle: 'Maestria Metalúrgica dos Fundidores',
-    stage1BonusHint: '+65 Carga fixa · +25% Mineração · +10% Preços Comerciais',
-    stage1BonusMod: { cargoFlatBonus: 65, minerRateMult: 1.25, tradePriceBonus: 0.1 },
-    stage1SecondaryMod: { minerRateMult: 1.12 },
-    stage3SecLabel: 'Projeto: Cargueiro Interestelar',
-    stage3SecHint: 'Projeto Cargueiro Interestelar + Contêiner Gravitacional (+90 Carga)',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3BlueprintId: 'bp_cargueiro_mercantil',
     stage3SecEquip: { category: 'utility', itemId: 'rebocador_mercantil_mk2' },
   },
@@ -1037,19 +851,11 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Escudo de Forja Titânio',
     techHint: 'Escudo Exclusivo (+95 Cap., 68% anti-cinética, 62% anti-míssil)',
     stage1BonusTitle: 'Blindagem Suprema Metalocto',
-<<<<<<< HEAD
     stage1BonusHint: '+45 Casco fixo · +16% DPS',
     stage1BonusMod: { hullFlatBonus: 45, combatDpsMult: 1.16 },
     stage1SecondaryMod: { hullFlatBonus: 20 },
     stage3SecLabel: 'Artilharia Pesada & Morteiro Orbital',
     stage3SecHint: 'Arma: Morteiro de Bombardeio Orbital (24 DPS) · +20 Casco',
-=======
-    stage1BonusHint: '+45 Casco fixo · +16% DPS · +25% Impacto em Guerra',
-    stage1BonusMod: { hullFlatBonus: 45, combatDpsMult: 1.16, warScoreMult: 1.25 },
-    stage1SecondaryMod: { hullFlatBonus: 20 },
-    stage3SecLabel: 'Artilharia Pesada & Morteiro Orbital',
-    stage3SecHint: 'Arma: Morteiro de Bombardeio Orbital (24 DPS) + +20 Casco',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'weapon', itemId: 'morteiro_bombardeio_orbital' },
     stage3SecMod: { hullFlatBonus: 20 },
   },
@@ -1062,13 +868,8 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Égide Espelhada Cromálita',
     techHint: 'Escudo Exclusivo (+85 Cap., 76% anti-laser, Reflete 22% do dano)',
     stage1BonusTitle: 'Matriz de Refração Perfeita',
-<<<<<<< HEAD
     stage1BonusHint: '+30% Capacidade de Escudos · +30% Recarga',
     stage1BonusMod: { shieldCapMult: 1.3, shieldRegenMult: 1.3 },
-=======
-    stage1BonusHint: '+30% Capacidade de Escudos · +30% Recarga · +10% Comércio',
-    stage1BonusMod: { shieldCapMult: 1.3, shieldRegenMult: 1.3, tradePriceBonus: 0.1 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage1SecondaryMod: { shieldCapMult: 1.15 },
     stage3SecLabel: 'Laser de Pulso Prismático Nv 3',
     stage3SecHint: 'Arma Nv 3: Laser de Pulso Prismático (33 DPS, Alc. 22)',
@@ -1083,19 +884,11 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Casulo Simbiótico Sylvaris',
     techHint: 'Escudo Exclusivo (+80 Cap., recarga orgânica veloz 8.8/s)',
     stage1BonusTitle: 'Pacto dos Ecossistemas Vivos',
-<<<<<<< HEAD
     stage1BonusHint: '+1.2 Casco/s passivo · +26 Exploração',
     stage1BonusMod: { hullRegenPerSec: 1.2, explorerBonus: 26 },
     stage1SecondaryMod: { hullRegenPerSec: 0.6 },
     stage3SecLabel: 'Extrator Simbiótico & Escâner de Fauna',
     stage3SecHint: 'Extrator Biológico Nv 3 (1.6/s) · +18 Exploração',
-=======
-    stage1BonusHint: '+1.2 Casco/s passivo · +26 Exploração · +18% Reputação',
-    stage1BonusMod: { hullRegenPerSec: 1.2, explorerBonus: 26, renownGainMult: 1.18 },
-    stage1SecondaryMod: { hullRegenPerSec: 0.6 },
-    stage3SecLabel: 'Extrator Simbiótico & Escâner de Fauna',
-    stage3SecHint: 'Extrator Biológico Nv 3 (1.6/s) + Escâner de Fauna',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'extractor', itemId: 'coletor_biologico_mk2' },
     stage3SecMod: { explorerBonus: 18 },
   },
@@ -1108,7 +901,6 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Lança Esporal de Vex',
     techHint: 'Arma Nv 2 Exclusiva (22 DPS Plasma Corrosivo)',
     stage1BonusTitle: 'Frenesi Esporal de Fronteira',
-<<<<<<< HEAD
     stage1BonusHint: '+20% Dano (DPS) · +18% Extração',
     stage1BonusMod: { combatDpsMult: 1.2, minerRateMult: 1.18 },
     stage1SecondaryMod: { combatDpsMult: 1.08 },
@@ -1116,15 +908,6 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     stage3SecHint: 'Filtro Antitóxico · +28 Casco fixo',
     stage3SecEquip: { category: 'suit', itemId: 'prot_toxicidade' },
     stage3SecMod: { hullFlatBonus: 28 },
-=======
-    stage1BonusHint: '+20% Dano (DPS) · +18% Extração · +25% Guerra Galáctica',
-    stage1BonusMod: { combatDpsMult: 1.2, minerRateMult: 1.18, warScoreMult: 1.25 },
-    stage1SecondaryMod: { combatDpsMult: 1.08 },
-    stage3SecLabel: 'Casulo Bio-Adaptativo & Toxinas',
-    stage3SecHint: 'Filtro Antitóxico + +28 Casco + +0.7 Casco/s',
-    stage3SecEquip: { category: 'suit', itemId: 'prot_toxicidade' },
-    stage3SecMod: { hullFlatBonus: 28, hullRegenPerSec: 0.7 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   },
   lotus_silenciosos: {
     hullId: 'nave_lotus_santuario',
@@ -1135,19 +918,11 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Drone Autônomo do Mosteiro',
     techHint: 'Drone Épico de Superfície (+22 Exploração, +22 Poder Solo)',
     stage1BonusTitle: 'Contemplação & Sabedoria Botânica',
-<<<<<<< HEAD
     stage1BonusHint: '+32 Exploração · +30% Resist. Riscos',
     stage1BonusMod: { explorerBonus: 32, hazardResistBonus: 0.3 },
     stage1SecondaryMod: { explorerBonus: 15 },
     stage3SecLabel: 'Escâner de Fauna & Coletor Biológico',
     stage3SecHint: 'Escâner de Fauna · -25% consumo de mantimentos',
-=======
-    stage1BonusHint: '+32 Exploração · +30 Resist. Riscos · +20% Reputação',
-    stage1BonusMod: { explorerBonus: 32, hazardResistBonus: 0.3, renownGainMult: 1.2 },
-    stage1SecondaryMod: { explorerBonus: 15 },
-    stage3SecLabel: 'Escâner de Fauna & Coletor Biológico',
-    stage3SecHint: 'Escâner de Fauna + -25% consumo de mantimentos',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'suit', itemId: 'escaner_fauna' },
     stage3SecMod: { supplyCostMult: 0.75 },
   },
@@ -1158,17 +933,10 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'extractor',
     techId: 'escavador_arqueologico_mk1',
     techLabel: 'Escavador de Precisão Basalto',
-<<<<<<< HEAD
     techHint: 'Extrator Nv 3 (2.2/s Arqueológico)',
     stage1BonusTitle: 'Solidez Geológica Milenar',
     stage1BonusHint: '+32% Velocidade de Mineração · +40 Casco',
     stage1BonusMod: { minerRateMult: 1.32, hullFlatBonus: 40 },
-=======
-    techHint: 'Extrator Nv 3 (2.2/s Arqueológico) + +15% Mineração',
-    stage1BonusTitle: 'Solidez Geológica Milenar',
-    stage1BonusHint: '+32% Velocidade de Mineração · +40 Casco · +50 Carga',
-    stage1BonusMod: { minerRateMult: 1.32, hullFlatBonus: 40, cargoFlatBonus: 50 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage1SecondaryMod: { minerRateMult: 1.15 },
     stage3SecLabel: 'Placas de Basalto Reforçado',
     stage3SecHint: 'Escudo Nv 3: Placas de Basalto (+115 Cap., 62% anti-míssil)',
@@ -1183,7 +951,6 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Morteiro Magmático Drakólito',
     techHint: 'Arma Nv 2 Exclusiva (25 DPS Míssil + Bombardeio Orbital)',
     stage1BonusTitle: 'Fúria Tectônica de Cratera',
-<<<<<<< HEAD
     stage1BonusHint: '+24% DPS · +30 Casco',
     stage1BonusMod: { combatDpsMult: 1.24, hullFlatBonus: 30 },
     stage1SecondaryMod: { combatDpsMult: 1.1 },
@@ -1191,15 +958,6 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     stage3SecHint: 'Traje: Proteção Térmica · +10% DPS',
     stage3SecEquip: { category: 'suit', itemId: 'prot_calor' },
     stage3SecMod: { combatDpsMult: 1.1 },
-=======
-    stage1BonusHint: '+24% DPS · +30 Casco · +25% Guerra Galáctica',
-    stage1BonusMod: { combatDpsMult: 1.24, hullFlatBonus: 30, warScoreMult: 1.25 },
-    stage1SecondaryMod: { combatDpsMult: 1.1 },
-    stage3SecLabel: 'Revestimento Térmico de Magma',
-    stage3SecHint: 'Proteção Térmica + Canhão Gauss de Basalto (21 DPS)',
-    stage3SecEquip: { category: 'suit', itemId: 'prot_calor' },
-    stage3SecMod: { hazardResistBonus: 0.25, combatDpsMult: 1.1 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   },
   quartzos_thul: {
     hullId: 'nave_thul_prisma',
@@ -1210,13 +968,8 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Lente Prismática de Thul',
     techHint: 'Arma Nv 2 Exclusiva (22 DPS Laser, Alcance 25)',
     stage1BonusTitle: 'Memória Cristalina dos Arquivos',
-<<<<<<< HEAD
     stage1BonusHint: '+28% Escudos · +24 Exploração',
     stage1BonusMod: { shieldCapMult: 1.28, explorerBonus: 24 },
-=======
-    stage1BonusHint: '+28% Escudos · +24 Exploração · +15% Reputação',
-    stage1BonusMod: { shieldCapMult: 1.28, explorerBonus: 24, renownGainMult: 1.15 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage1SecondaryMod: { shieldRegenMult: 1.2 },
     stage3SecLabel: 'Escavador Arqueológico & Refrator',
     stage3SecHint: 'Escudo Refrator Prisma (+65 Cap., Reflete 12%)',
@@ -1229,7 +982,6 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'utility',
     techId: 'rebocador_mercantil_mk2',
     techLabel: 'Contêiner de Enxame Vespídeo',
-<<<<<<< HEAD
     techHint: 'Módulo Nv 3 (+90 Carga no compartimento de carga)',
     stage1BonusTitle: 'Logística Cooperativa da Colmeia',
     stage1BonusHint: '+75 Carga fixa · +14% Lucro Comercial',
@@ -1237,15 +989,6 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     stage1SecondaryMod: { tradePriceBonus: 0.06 },
     stage3SecLabel: 'Tanque Criogênico & Autonomia',
     stage3SecHint: 'Tanque Auxiliar (+100 Combustível máx.) · -20% Consumo',
-=======
-    techHint: 'Módulo Nv 3 (+90 Carga no compartimento de carga) + +6% Comércio',
-    stage1BonusTitle: 'Logística Cooperativa da Colmeia',
-    stage1BonusHint: '+75 Carga fixa · +14% Lucro Comercial · -25% Mantimentos',
-    stage1BonusMod: { cargoFlatBonus: 75, tradePriceBonus: 0.14, supplyCostMult: 0.75 },
-    stage1SecondaryMod: { tradePriceBonus: 0.06 },
-    stage3SecLabel: 'Tanque Criogênico & Autonomia',
-    stage3SecHint: 'Tanque Auxiliar (+100 Combustível máx.) + -20% Consumo',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'utility', itemId: 'tanque_auxiliar' },
     stage3SecMod: { fuelCostMult: 0.8 },
   },
@@ -1258,19 +1001,11 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Bateria Enxame Krikkari',
     techHint: 'Arma Nv 2 Exclusiva (24 DPS Míssil, Alc. 24, 1.4/s)',
     stage1BonusTitle: 'Tática de Raide Rápido',
-<<<<<<< HEAD
     stage1BonusHint: '+22% DPS · +16% Chance de Fuga',
     stage1BonusMod: { combatDpsMult: 1.22, fleeBonusPct: 16 },
     stage1SecondaryMod: { combatDpsMult: 1.1 },
     stage3SecLabel: 'Propulsor de Raide Setorial',
     stage3SecHint: 'Motor de Salto Setorial Mk.II (24 a.l.) · +15% Furtividade',
-=======
-    stage1BonusHint: '+22% DPS · +16% Chance de Fuga · -15% Combustível · +25% Guerra Galáctica',
-    stage1BonusMod: { combatDpsMult: 1.22, fleeBonusPct: 16, fuelCostMult: 0.85, warScoreMult: 1.25 },
-    stage1SecondaryMod: { combatDpsMult: 1.1, fleeBonusPct: 6 },
-    stage3SecLabel: 'Propulsor de Raide Setorial',
-    stage3SecHint: 'Motor de Salto Setorial Mk.II (24 a.l.) + +15% Furtividade',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'jumpDrive', itemId: 'motor_setorial_mk2' },
     stage3SecMod: { cloakBonus: 0.15 },
   },
@@ -1283,19 +1018,11 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Dardo Sombrio Mantis',
     techHint: 'Arma Nv 2 Exclusiva (23 DPS Plasma Cirúrgico, Alc. 23)',
     stage1BonusTitle: 'Emboscada Letal nas Sombras',
-<<<<<<< HEAD
     stage1BonusHint: '+28% Furtividade · +20% DPS',
     stage1BonusMod: { cloakBonus: 0.28, combatDpsMult: 1.2 },
     stage1SecondaryMod: { cloakBonus: 0.12 },
     stage3SecLabel: 'Camuflagem Tática Avançada Mantis',
     stage3SecHint: 'Módulo de Camuflagem Tática · +10% DPS',
-=======
-    stage1BonusHint: '+28% Furtividade · +15% Chance de Fuga · +20% DPS · +18 Exploração',
-    stage1BonusMod: { cloakBonus: 0.28, fleeBonusPct: 15, combatDpsMult: 1.2, explorerBonus: 18 },
-    stage1SecondaryMod: { cloakBonus: 0.12, fleeBonusPct: 6 },
-    stage3SecLabel: 'Camuflagem Tática Avançada Mantis',
-    stage3SecHint: 'Módulo de Camuflagem Tática + Escâner de Fauna',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'utility', itemId: 'camuflagem_tatica' },
     stage3SecMod: { combatDpsMult: 1.1 },
   },
@@ -1306,17 +1033,10 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'extractor',
     techId: 'bomba_criogenica_mk2',
     techLabel: 'Bomba Hidrodinâmica Vaelor',
-<<<<<<< HEAD
     techHint: 'Extrator Nv 3 (1.6/s Líquidos/Gelo)',
     stage1BonusTitle: 'Talassocracia das Rotas Líquidas',
     stage1BonusHint: '+12% Comércio · +60 Carga',
     stage1BonusMod: { tradePriceBonus: 0.12, cargoFlatBonus: 60 },
-=======
-    techHint: 'Extrator Nv 3 (1.6/s Líquidos/Gelo) + +18% Mineração',
-    stage1BonusTitle: 'Talassocracia das Rotas Líquidas',
-    stage1BonusHint: '+12% Comércio · +60 Carga · +10% Chance de Fuga · +18% Reputação Diplomático',
-    stage1BonusMod: { tradePriceBonus: 0.12, cargoFlatBonus: 60, fleeBonusPct: 10, renownGainMult: 1.18 },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage1SecondaryMod: { tradePriceBonus: 0.06 },
     stage3SecLabel: 'Manto Dissipador & Pactos Marinhos',
     stage3SecHint: 'Escudo Nv 3: Manto Criogênico (+105 Cap., 7.5/s recarga)',
@@ -1331,19 +1051,11 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Torpedo Abissal de Mael',
     techHint: 'Arma Nv 2 Exclusiva (24 DPS Míssil + Bombardeio Orbital)',
     stage1BonusTitle: 'Corsários das Fossas Geladas',
-<<<<<<< HEAD
     stage1BonusHint: '+20% DPS · +32 Casco',
     stage1BonusMod: { combatDpsMult: 1.2, hullFlatBonus: 32 },
     stage1SecondaryMod: { combatDpsMult: 1.08 },
     stage3SecLabel: 'Exoesqueleto Abissal de Pressão',
     stage3SecHint: 'Traje: Exoesqueleto Alta Pressão · +20% Escudos',
-=======
-    stage1BonusHint: '+20% DPS · +32 Casco · +25% Guerra Galáctica',
-    stage1BonusMod: { combatDpsMult: 1.2, hullFlatBonus: 32, warScoreMult: 1.25 },
-    stage1SecondaryMod: { combatDpsMult: 1.08 },
-    stage3SecLabel: 'Exoesqueleto Abissal de Pressão',
-    stage3SecHint: 'Traje: Exoesqueleto Alta Pressão + Escudo Defletor',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'suit', itemId: 'prot_pressao' },
     stage3SecMod: { shieldCapMult: 1.2 },
   },
@@ -1356,25 +1068,16 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techLabel: 'Campo Criogênico de Glácio',
     techHint: 'Escudo Exclusivo (+82 Cap., 6.8/s, 58% anti-plasma/míssil)',
     stage1BonusTitle: 'Clausura Criogênica Primordial',
-<<<<<<< HEAD
     stage1BonusHint: '+30% Escudos · -22% Combustível',
     stage1BonusMod: { shieldCapMult: 1.3, fuelCostMult: 0.78 },
     stage1SecondaryMod: { shieldRegenMult: 1.2 },
     stage3SecLabel: 'Sonda Abissal & Isolamento Glacial',
     stage3SecHint: 'Traje: Isolamento Criogênico · +22 Exploração',
-=======
-    stage1BonusHint: '+30% Escudos · +28 Resist. Riscos · -22% Combustível',
-    stage1BonusMod: { shieldCapMult: 1.3, hazardResistBonus: 0.28, fuelCostMult: 0.78 },
-    stage1SecondaryMod: { shieldRegenMult: 1.2 },
-    stage3SecLabel: 'Sonda Abissal & Isolamento Glacial',
-    stage3SecHint: 'Traje: Isolamento Criogênico + Scanner Longo Alcance',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     stage3SecEquip: { category: 'suit', itemId: 'prot_frio' },
     stage3SecMod: { explorerBonus: 22 },
   },
 };
 
-<<<<<<< HEAD
 function formatSingleModHint(mod: Partial<OriginPassiveBonuses>): string {
   const parts: string[] = [];
   if (mod.tradePriceBonus) parts.push(`+${Math.round(mod.tradePriceBonus * 100)}% Comércio`);
@@ -1389,29 +1092,20 @@ function formatSingleModHint(mod: Partial<OriginPassiveBonuses>): string {
   return parts.join(' · ');
 }
 
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 export const SPECIES_STAGE1_CHOICES: Record<string, VisualNovelChoice[]> = Object.fromEntries(
   Object.keys(SPECIES_PACKS).map((speciesId) => {
     const sp = SPECIES_BY_ID[speciesId];
     const pack = SPECIES_PACKS[speciesId];
     const ab = SPECIAL_ABILITIES_BY_ID[pack.abilityId];
-<<<<<<< HEAD
     const secHint = formatSingleModHint(pack.stage1SecondaryMod);
     const hasEmbeddedSec = speciesId === 'litoides_basalto' || speciesId === 'vespideos_mel';
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     const choices: VisualNovelChoice[] = [
       {
         id: `sp1_${speciesId}_tech`,
         label: `Tecnologia Exclusiva: ${pack.techLabel}`,
         categoryTag: `Tecnologia ${sp.name}`,
         previewEquipment: { category: pack.techCategory, itemId: pack.techId },
-<<<<<<< HEAD
         hint: secHint ? `${pack.techHint} · ${secHint}` : pack.techHint,
-=======
-        hint: pack.techHint,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         consequenceText: `Engenheiros ${sp.name} instalam a tecnologia exclusiva ${pack.techLabel} na sua nave.`,
         effects: {
           giveEquipment: [{ category: pack.techCategory, itemId: pack.techId }],
@@ -1427,10 +1121,6 @@ export const SPECIES_STAGE1_CHOICES: Record<string, VisualNovelChoice[]> = Objec
         consequenceText: `Você herda permanentemente a aptidão clássica dos ${sp.name}.`,
         effects: {
           bonusModifiers: pack.stage1BonusMod,
-<<<<<<< HEAD
-=======
-          renownDelta: 12,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         },
         nextNodeId: 'open_2',
       },
@@ -1438,11 +1128,7 @@ export const SPECIES_STAGE1_CHOICES: Record<string, VisualNovelChoice[]> = Objec
         id: `sp1_${speciesId}_ability`,
         label: `Habilidade Especial: ${ab.name}`,
         categoryTag: `Habilidade ${sp.name}`,
-<<<<<<< HEAD
         hint: hasEmbeddedSec || !secHint ? `${ab.summary}` : `${ab.summary} · ${secHint}`,
-=======
-        hint: `${ab.summary}`,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         consequenceText: `Você domina a técnica exclusiva ${ab.name} dos ${sp.name}.`,
         effects: {
           grantAbilityId: ab.id,
@@ -1484,13 +1170,8 @@ export const SPECIES_STAGE3_CHOICES: Record<string, VisualNovelChoice[]> = Objec
         categoryTag: `Consumível Exclusivo`,
         previewEquipment: { category: 'consumable', itemId: pack.consumableId },
         hint: conDef
-<<<<<<< HEAD
           ? `4× ${conDef.name} · 2× Kit de Reparo`
           : `4× Consumível Exclusivo da raça · 2× Kit de Reparo`,
-=======
-          ? `4× ${conDef.name} + 2× Kit Reparo + 2× Célula Salto + 60 Suprimentos`
-          : `Recebe 4× Consumível Exclusivo da raça + 2× Kit de Reparo + 2× Célula de Salto`,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         consequenceText: conDef
           ? `Efeito do consumível exclusivo: ${conDef.description} (usável direto no painel de combate ou na nave).`
           : `Um arsenal exclusivo de consumíveis ${sp.name} é carregado para emergências de combate e viagem.`,
@@ -1498,13 +1179,7 @@ export const SPECIES_STAGE3_CHOICES: Record<string, VisualNovelChoice[]> = Objec
           giveConsumables: {
             [pack.consumableId]: 4,
             kit_reparo: 2,
-<<<<<<< HEAD
           },
-=======
-            combustivel_salto: 2,
-          },
-          suppliesDelta: 60,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         },
         nextNodeId: 'open_4',
       },
@@ -1590,64 +1265,31 @@ const AXIS_BONUS_SPEC: Record<
     perkTitle: string;
     perkHint: string;
     perkMod: Partial<OriginPassiveBonuses>;
-<<<<<<< HEAD
-=======
-    extraRenown: number;
-    extraCredits: number;
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   }
 > = {
   Militar: {
     doctrineTitle: 'Comissão de Ataque & Fronteira',
     perkTitle: 'Foco de Guerra & Superioridade Tática',
-<<<<<<< HEAD
     perkHint: '+20% Dano (DPS) · +40% Pontos em Guerra Galáctica',
     perkMod: { combatDpsMult: 1.2, warScoreMult: 1.4 },
-=======
-    perkHint: '+20% Dano (DPS) · +40% Pontos em Guerra Galáctica · +25 Reputação',
-    perkMod: { combatDpsMult: 1.2, warScoreMult: 1.4, hullFlatBonus: 20 },
-    extraRenown: 25,
-    extraCredits: 350,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   },
   Mercantil: {
     doctrineTitle: 'Consórcio de Rotas & Lucro Livre',
     perkTitle: 'Privilégio Aduaneiro & Carga Estelar',
-<<<<<<< HEAD
     perkHint: '+15% Melhores Preços · +60 Carga permanente',
     perkMod: { tradePriceBonus: 0.15, cargoFlatBonus: 60 },
-=======
-    perkHint: '+15% Melhores Preços · +60 Carga · +650 Créditos · Licença Natal',
-    perkMod: { tradePriceBonus: 0.15, cargoFlatBonus: 60 },
-    extraRenown: 25,
-    extraCredits: 650,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   },
   Tradicionalistas: {
     doctrineTitle: 'Guarda Ancestral & Selos Sagrados',
     perkTitle: 'Selo de Honra & Defesa Absoluta',
-<<<<<<< HEAD
     perkHint: '+25% Escudos · +30% Reputação em missões',
     perkMod: { shieldCapMult: 1.25, renownGainMult: 1.3 },
-=======
-    perkHint: '+25% Escudos · +30% Reputação ganho · +40 Reputação inicial (Acesso Honrado)',
-    perkMod: { shieldCapMult: 1.25, renownGainMult: 1.3, hazardResistBonus: 0.18 },
-    extraRenown: 40,
-    extraCredits: 300,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   },
   Reformistas: {
     doctrineTitle: 'Inovação & Fronteira Aberta',
     perkTitle: 'Subsídio de Pesquisa & Mineração',
-<<<<<<< HEAD
     perkHint: '+28% Extração · -20% Combustível',
     perkMod: { minerRateMult: 1.28, fuelCostMult: 0.8 },
-=======
-    perkHint: '+28% Extração · -20% Combustível · +25 Exploração · +350 Créditos',
-    perkMod: { minerRateMult: 1.28, fuelCostMult: 0.8, explorerBonus: 25 },
-    extraRenown: 30,
-    extraCredits: 350,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   },
 };
 
@@ -1662,35 +1304,18 @@ export const FACTION_ORIGIN_CHOICES: Record<string, VisualNovelChoice[]> = Objec
         id: `fac_opt1_${fac.id}`,
         label: `${ab.name}`,
         categoryTag: `Habilidade da Facção (${fac.axis})`,
-<<<<<<< HEAD
         hint: `${ab.summary}`,
         consequenceText: `${fac.name} investe você com a doutrina exclusiva "${ab.name}".`,
         effects: {
           grantAbilityId: ab.id,
-=======
-        hint: `${ab.summary} · +20 Reputação em ${fac.name}`,
-        consequenceText: `${fac.name} investe você com a doutrina exclusiva "${ab.name}".`,
-        effects: {
-          grantAbilityId: ab.id,
-          renownDelta: 20,
-          factionId: fac.id,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
           bonusModifiers:
             fac.axis === 'Militar'
               ? { warScoreMult: 1.25 }
               : fac.axis === 'Mercantil'
-<<<<<<< HEAD
               ? { tradePriceBonus: 0.1 }
               : fac.axis === 'Tradicionalistas'
               ? { renownGainMult: 1.2 }
               : { minerRateMult: 1.22, fuelCostMult: 0.84 },
-=======
-              ? { tradePriceBonus: 0.1, cargoFlatBonus: 55 }
-              : fac.axis === 'Tradicionalistas'
-              ? { renownGainMult: 1.2 }
-              : { minerRateMult: 1.22, fuelCostMult: 0.84, explorerBonus: 22 },
-          unlockHomeSectorLicenses: fac.axis === 'Mercantil',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         },
       },
       {
@@ -1703,11 +1328,6 @@ export const FACTION_ORIGIN_CHOICES: Record<string, VisualNovelChoice[]> = Objec
         effects: {
           giveEquipment: [{ category: techGift.category, itemId: techGift.itemId }],
           giveConsumables: { escudo_descartavel: 2 },
-<<<<<<< HEAD
-=======
-          renownDelta: 15,
-          factionId: fac.id,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         },
       },
       {
@@ -1718,13 +1338,6 @@ export const FACTION_ORIGIN_CHOICES: Record<string, VisualNovelChoice[]> = Objec
         consequenceText: `Você firma o pacto "${axisSpec.doctrineTitle}" recebendo privilégios permanentes de ${fac.name}.`,
         effects: {
           bonusModifiers: axisSpec.perkMod,
-<<<<<<< HEAD
-=======
-          renownDelta: axisSpec.extraRenown,
-          factionId: fac.id,
-          creditsDelta: axisSpec.extraCredits,
-          unlockHomeSectorLicenses: true,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         },
       },
     ];

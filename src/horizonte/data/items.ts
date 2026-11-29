@@ -1059,31 +1059,19 @@ export const JUMP_DRIVES_BY_ID: Record<string, JumpDriveDef> = Object.fromEntrie
 // Extractors matching exact pulse rates in Section 18.3:
 // 1.0 (broca mineral), 1.5-1.6 (atmosférico/líquido/biológico), 2.2 (bio-mineral/arqueológico), 2.8 (antimatéria/energia)
 export const EXTRACTORS: ExtractorDef[] = [
-<<<<<<< HEAD
   { id: 'broca_orbital_mk1', name: 'Broca Mineral Orbital Mk.I', extractionClass: 'broca_mineral', extractorScope: 'nave', ratePerSec: 1.0, techTier: 1, price: 360, rarity: 'comum', factionStyle: 'mercantil', description: 'Módulo de nave básico que libera a extração de minérios sólidos (80% da potência base).' },
   { id: 'broca_mineral_basica', name: 'Broca Mineral Portátil', extractionClass: 'broca_mineral', extractorScope: 'manual', ratePerSec: 0.5, techTier: 1, price: 240, rarity: 'comum', factionStyle: 'silicoide', description: 'Ferramenta manual equipada pela tripulação. Potencializa a broca da nave instalada.' },
   { id: 'broca_pesada_silicoide', name: 'Perfuratriz Bio-Mineral Pesada', extractionClass: 'broca_mineral', extractorScope: 'nave', ratePerSec: 2.4, techTier: 3, price: 1850, rarity: 'raro', factionStyle: 'silicoide', description: 'Módulo pesado instalado na nave. Tira 1 unidade a cada 0,4 segundos em veios profundos e cometas.' },
-=======
-  { id: 'broca_mineral_basica', name: 'Broca Mineral Portátil', extractionClass: 'broca_mineral', extractorScope: 'manual', ratePerSec: 0.5, techTier: 1, price: 240, rarity: 'comum', factionStyle: 'silicoide', description: 'Ferramenta manual equipada pela tripulação. Tira 1 unidade a cada 2 segundos de minério sólido.' },
-  { id: 'broca_pesada_silicoide', name: 'Perfuratriz Bio-Mineral Pesada', extractionClass: 'broca_mineral', extractorScope: 'nave', ratePerSec: 2.4, techTier: 3, price: 1850, rarity: 'raro', factionStyle: 'silicoide', description: 'Módulo pesado instalado na nave (máx. 2/nave). Tira 1 unidade a cada 0,4 segundos em veios profundos e cometas.' },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   { id: 'coletor_atmosferico_mk1', name: 'Coletor Atmosférico de Turbina', extractionClass: 'coletor_atmosferico', extractorScope: 'nave', ratePerSec: 1.1, techTier: 2, price: 680, rarity: 'incomum', factionStyle: 'gasosa', description: 'Módulo de nave que capta gases leves. Tira 1 unidade a cada 0,9 segundos e abre bolsas nebulares.' },
   { id: 'coletor_atmosferico_mk2', name: 'Aspirador Gasoso de Alta Pressão', extractionClass: 'coletor_atmosferico', extractorScope: 'nave', ratePerSec: 2.0, techTier: 3, price: 1600, rarity: 'raro', factionStyle: 'gasosa', description: 'Aspirador orbital de gigantes gasosos instalado na nave. Tira 1 unidade a cada 0,5 segundos.' },
   { id: 'bomba_liquida_mk1', name: 'Bomba Líquida Orbital', extractionClass: 'bomba_liquida', extractorScope: 'nave', ratePerSec: 1.1, techTier: 2, price: 640, rarity: 'incomum', factionStyle: 'criogenica', description: 'Módulo de nave que sifona água, gelo e sais. Tira 1 unidade a cada 0,9 segundos.' },
   { id: 'bomba_criogenica_mk2', name: 'Sifão Criogênico Subglacial', extractionClass: 'bomba_liquida', extractorScope: 'nave', ratePerSec: 2.0, techTier: 3, price: 1550, rarity: 'raro', factionStyle: 'criogenica', description: 'Módulo de nave para líquidos profundos. Tira 1 unidade a cada 0,5 segundos.' },
-<<<<<<< HEAD
   { id: 'coletor_biologico_nave_mk1', name: 'Módulo Coletor Biológico de Nave', extractionClass: 'coletor_biologico', extractorScope: 'nave', ratePerSec: 1.1, techTier: 2, price: 780, rarity: 'incomum', factionStyle: 'pesquisadores', description: 'Módulo de nave que libera a coleta biológica em solo (potencializado por coletores manuais).' },
   { id: 'coletor_biologico_mk1', name: 'Coletor Biológico de Esporos', extractionClass: 'coletor_biologico', extractorScope: 'manual', ratePerSec: 1.0, techTier: 2, price: 720, rarity: 'incomum', factionStyle: 'pesquisadores', description: 'Ferramenta manual de expedição. Potencializa o módulo biológico da nave em solo.' },
   { id: 'coletor_biologico_mk2', name: 'Extrator Simbiótico Avançado', extractionClass: 'coletor_biologico', extractorScope: 'manual', ratePerSec: 2.2, techTier: 3, price: 1700, rarity: 'raro', factionStyle: 'pesquisadores', description: 'Ferramenta manual biológica de precisão para a tripulação. Amplia bastante a coleta biológica.' },
   { id: 'extrator_energia_mk1', name: 'Extrator de Energia & Antimatéria', extractionClass: 'extrator_energia', extractorScope: 'nave', ratePerSec: 3.33, techTier: 4, price: 4200, rarity: 'épico', factionStyle: 'radioativa', description: 'O extrator de nave mais rápido da frota. Tira 1 unidade a cada 0,3 segundos em solo e singularidades.' },
   { id: 'escavador_arqueologico_nave_mk1', name: 'Sonda Escavadora Arqueológica', extractionClass: 'escavador_arqueologico', extractorScope: 'nave', ratePerSec: 1.4, techTier: 3, price: 2400, rarity: 'raro', factionStyle: 'pesquisadores', description: 'Módulo de nave que libera a escavação arqueológica em ruínas e relíquias antigas.' },
   { id: 'escavador_arqueologico_mk1', name: 'Escavador Arqueológico de Precisão', extractionClass: 'escavador_arqueologico', extractorScope: 'manual', ratePerSec: 2.6, techTier: 3, price: 2900, rarity: 'raro', factionStyle: 'pesquisadores', description: 'Ferramenta manual arqueológica da tripulação. Potencializa a sonda arqueológica da nave.' },
-=======
-  { id: 'coletor_biologico_mk1', name: 'Coletor Biológico de Esporos', extractionClass: 'coletor_biologico', extractorScope: 'manual', ratePerSec: 1.0, techTier: 2, price: 720, rarity: 'incomum', factionStyle: 'pesquisadores', description: 'Ferramenta manual de expedição. Recolhe biomassa e esporos em solo (1 un./s).' },
-  { id: 'coletor_biologico_mk2', name: 'Extrator Simbiótico Avançado', extractionClass: 'coletor_biologico', extractorScope: 'manual', ratePerSec: 2.2, techTier: 3, price: 1700, rarity: 'raro', factionStyle: 'pesquisadores', description: 'Ferramenta manual biológica de precisão para a tripulação. Tira 1 unidade a cada 0,45 segundos.' },
-  { id: 'extrator_energia_mk1', name: 'Extrator de Energia & Antimatéria', extractionClass: 'extrator_energia', extractorScope: 'nave', ratePerSec: 3.33, techTier: 4, price: 4200, rarity: 'épico', factionStyle: 'radioativa', description: 'O extrator de nave mais rápido da frota. Tira 1 unidade a cada 0,3 segundos em solo e singularidades.' },
-  { id: 'escavador_arqueologico_mk1', name: 'Escavador Arqueológico de Precisão', extractionClass: 'escavador_arqueologico', extractorScope: 'manual', ratePerSec: 2.6, techTier: 3, price: 2900, rarity: 'raro', factionStyle: 'pesquisadores', description: 'Ferramenta manual arqueológica da tripulação. Recupera relíquias intactas a cada 0,4 segundos.' },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 ];
 
 export const EXTRACTORS_BY_ID: Record<string, ExtractorDef> = Object.fromEntries(
@@ -1104,7 +1092,6 @@ export const UTILITY_BY_ID: Record<string, UtilityModuleDef> = Object.fromEntrie
 );
 
 export const SUIT_GEAR: SuitGearDef[] = [
-<<<<<<< HEAD
   { id: 'lanterna_tatica', name: 'Lanterna Espectral de Caverna', category: 'ferramenta', hazardType: 'sombrio', techTier: 1, hazardReductionPct: 20, explorationBonus: 6, combatPower: 3, price: 180, rarity: 'comum', factionStyle: 'mercantil', description: 'Ilumina túneis, dissipa sombras e reduz 20% do terror sombrio.' },
   { id: 'mochila_jato', name: 'Mochila a Jato Orbital', category: 'ferramenta', hazardType: 'fauna', techTier: 2, hazardReductionPct: 25, explorationBonus: 12, combatPower: 8, price: 620, rarity: 'incomum', factionStyle: 'gasosa', description: 'Permite cruzar abismos, escapar de emboscadas e reduzir 25% do risco de fauna predadora.' },
   { id: 'cortador_plasma', name: 'Cortador de Plasma Portátil', category: 'ferramenta', hazardType: 'fauna', techTier: 2, hazardReductionPct: 30, explorationBonus: 10, combatPower: 18, price: 840, rarity: 'incomum', factionStyle: 'silicoide', description: 'Abre caches selados, afugenta predadores e reduz 30% do dano por fauna predadora.' },
@@ -1179,22 +1166,6 @@ export const SUIT_GEAR: SuitGearDef[] = [
   { id: 'drone_superficie', name: 'Drone Autônomo de Reconhecimento', category: 'drone', hazardType: 'guarnicao_local', techTier: 4, hazardReductionPct: 55, explorationBonus: 22, combatPower: 22, price: 2400, rarity: 'épico', factionStyle: 'pesquisadores', description: 'Mapeia patrulhas antes do desembarque, reduzindo 55% do risco de guarnição local.' },
   { id: 'rover_exploracao', name: 'Veículo Rover Blindado', category: 'veiculo', hazardType: 'guarnicao_militar', techTier: 4, hazardReductionPct: 55, explorationBonus: 30, combatPower: 34, price: 4800, rarity: 'épico', factionStyle: 'militar', description: 'Carro de exploração pesado que reduz 55% do dano contra guarnições militares.' },
   { id: 'tanque_exploracao', name: 'Tanque Blindado de Expedição', category: 'tanque', hazardType: 'guarnicao_militar', techTier: 4, hazardReductionPct: 70, explorationBonus: 26, combatPower: 42, price: 5200, rarity: 'épico', factionStyle: 'militar', description: 'Tanque de assalto terrestre com cabine blindada que reduz 70% do dano de guarnições militares.' },
-=======
-  { id: 'lanterna_tatica', name: 'Lanterna Espectral de Caverna', category: 'ferramenta', explorationBonus: 6, combatPower: 3, price: 180, rarity: 'comum', factionStyle: 'mercantil', description: 'Ilumina túneis e ruínas densas.' },
-  { id: 'mochila_jato', name: 'Mochila a Jato Orbital', category: 'ferramenta', explorationBonus: 12, combatPower: 8, price: 620, rarity: 'incomum', factionStyle: 'gasosa', description: 'Permite cruzar abismos e evitar emboscadas.' },
-  { id: 'cortador_plasma', name: 'Cortador de Plasma Portátil', category: 'ferramenta', explorationBonus: 10, combatPower: 18, price: 840, rarity: 'incomum', factionStyle: 'silicoide', description: 'Abre caches selados e defende contra predadores.' },
-  { id: 'escaner_fauna', name: 'Escâner de Fauna & Amostras', category: 'ferramenta', explorationBonus: 18, combatPower: 5, price: 950, rarity: 'incomum', factionStyle: 'pesquisadores', description: 'Aumenta chance de catalogar criaturas raras.' },
-  { id: 'prot_calor', name: 'Revestimento Térmico Silicoide', category: 'protecao', hazardType: 'calor', explorationBonus: 14, combatPower: 10, price: 780, rarity: 'incomum', factionStyle: 'silicoide', description: 'Protege contra calor extremo e fluxos de lava.' },
-  { id: 'prot_frio', name: 'Resfriador / Isolamento Criogênico', category: 'protecao', hazardType: 'frio', explorationBonus: 14, combatPower: 10, price: 780, rarity: 'incomum', factionStyle: 'criogenica', description: 'Mantém estabilidade térmica em mundos glaciais.' },
-  { id: 'prot_radiacao', name: 'Blindagem Anti-Radiação', category: 'protecao', hazardType: 'radiacao', explorationBonus: 16, combatPower: 14, price: 1150, rarity: 'raro', factionStyle: 'radioativa', description: 'Bloqueia partículas ionizantes letais.' },
-  { id: 'prot_toxicidade', name: 'Respirador & Filtro Antitóxico', category: 'protecao', hazardType: 'toxicidade', explorationBonus: 14, combatPower: 8, price: 740, rarity: 'incomum', factionStyle: 'gasosa', description: 'Filtra gases corrosivos e esporos tóxicos.' },
-  { id: 'prot_pressao', name: 'Exoesqueleto de Alta Pressão', category: 'protecao', hazardType: 'pressao', explorationBonus: 16, combatPower: 16, price: 1350, rarity: 'raro', factionStyle: 'silicoide', description: 'Suporta gravidade esmagadora e mares profundos.' },
-  { id: 'tanque_suporte_vital', name: 'Tanque Pressurizado de Oxigênio', category: 'tanque', explorationBonus: 15, combatPower: 6, price: 690, rarity: 'incomum', factionStyle: 'criogenica', description: 'Reserva portátil de atmosfera e suporte vital para longas travessias em solo.' },
-  { id: 'veiculo_batedor', name: 'Buggy Batedor Todo-Terreno', category: 'veiculo', explorationBonus: 20, combatPower: 16, price: 1650, rarity: 'incomum', factionStyle: 'mercantil', description: 'Carro de exploração leve para cobrir grandes distâncias em superfícies acidentadas.' },
-  { id: 'drone_superficie', name: 'Drone Autônomo de Reconhecimento', category: 'drone', explorationBonus: 22, combatPower: 22, price: 2400, rarity: 'épico', factionStyle: 'pesquisadores', description: 'Mapeia ameaças antes do desembarque.' },
-  { id: 'rover_exploracao', name: 'Veículo Rover Blindado', category: 'veiculo', explorationBonus: 30, combatPower: 34, price: 4800, rarity: 'épico', factionStyle: 'militar', description: 'Carro de exploração pesado e blindado para expedições hostis.' },
-  { id: 'tanque_exploracao', name: 'Tanque Blindado de Expedição', category: 'tanque', explorationBonus: 26, combatPower: 42, price: 5200, rarity: 'épico', factionStyle: 'militar', description: 'Tanque de assalto terrestre com cabine pressurizada para enfrentar predadores e terrenos extremos.' },
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 ];
 
 export const SUIT_GEAR_BY_ID: Record<string, SuitGearDef> = Object.fromEntries(
@@ -1222,11 +1193,7 @@ stretchPrices(HULLS, 10000, 100000);
 stretchPrices(JUMP_DRIVES, 150, 50000);
 stretchPrices(EXTRACTORS, 100, 5000);
 stretchPrices(UTILITY_MODULES, 200, 4000);
-<<<<<<< HEAD
 stretchPrices(SUIT_GEAR, 120, 7500);
-=======
-stretchPrices(SUIT_GEAR, 100, 5000);
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
 export const CONSUMABLES: ConsumableDef[] = [
   { id: 'combustivel_salto', name: 'Célula de Combustível de Salto', kind: 'combustivel', amount: 45, price: 45, factionStyle: 'gasosa', description: 'Recarrega +45 unidades de combustível.' },

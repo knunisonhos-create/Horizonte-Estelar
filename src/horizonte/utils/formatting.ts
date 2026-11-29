@@ -215,11 +215,7 @@ export function getEquipmentMeta(
   if (category === 'extractor') {
     const e = EXTRACTORS_BY_ID[id];
     if (!e) return { name: id, rarity: 'comum', factionStyle: 'silicoide', description: '', statsLine: '' };
-<<<<<<< HEAD
     const scopeLabel = e.extractorScope === 'nave' ? 'Extração de Nave (habilita extração)' : 'Extração Manual (Tripulação · potencializa)';
-=======
-    const scopeLabel = e.extractorScope === 'nave' ? 'Extração de Nave (máx. 2/nave)' : 'Extração Manual (Tripulação)';
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     return {
       name: e.name,
       rarity: e.rarity,
@@ -244,7 +240,6 @@ export function getEquipmentMeta(
     const g = SUIT_GEAR_BY_ID[id];
     if (!g) return { name: id, rarity: 'comum', factionStyle: 'pesquisadores', description: '', statsLine: '' };
     const kindLabel = SUIT_GEAR_CATEGORY_LABELS[g.category] ?? 'Equipamento';
-<<<<<<< HEAD
     const hazardLabels: Record<NonNullable<typeof g.hazardType>, string> = {
       calor: 'Calor extremo',
       frio: 'Frio extremo',
@@ -259,20 +254,13 @@ export function getEquipmentMeta(
     const protLine = g.hazardType
       ? ` · Inibe ${g.hazardReductionPct ?? 25}% (${hazardLabels[g.hazardType]})`
       : '';
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     return {
       name: g.name,
       rarity: g.rarity,
       factionStyle: g.factionStyle,
-<<<<<<< HEAD
       level: g.techTier,
       description: g.description,
       statsLine: `${kindLabel}${protLine} · Exploração +${g.explorationBonus} · Combate solo +${g.combatPower}`,
-=======
-      description: g.description,
-      statsLine: `${kindLabel} · Exploração +${g.explorationBonus} · Combate solo +${g.combatPower}`,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     };
   }
   if (category === 'hull') {

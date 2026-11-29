@@ -64,16 +64,11 @@ export interface CrewBonuses {
 }
 
 export function computeCrewHarmony(state: PlayerCampaignState): {
-<<<<<<< HEAD
   distinctLifeForms: number;
-=======
-  distinctRaces: number;
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   harmonyPct: number;
   efficiencyBonusPct: number;
   efficiencyMult: number;
 } {
-<<<<<<< HEAD
   const lifeFormSet = new Set<string>();
   if (state.chosenSpeciesId) {
     const playerLifeForm = SPECIES_BY_ID[state.chosenSpeciesId]?.lifeFormId ?? state.chosenSpeciesId;
@@ -91,19 +86,6 @@ export function computeCrewHarmony(state: PlayerCampaignState): {
   const efficiencyMult = Math.max(0.1, 1 + efficiencyBonusPct / 100);
   return {
     distinctLifeForms,
-=======
-  const speciesSet = new Set<string>();
-  if (state.chosenSpeciesId) speciesSet.add(state.chosenSpeciesId);
-  for (const member of state.crew) {
-    if (member.speciesId) speciesSet.add(member.speciesId);
-  }
-  const distinctRaces = Math.max(1, speciesSet.size);
-  const harmonyPct = Math.round(100 / distinctRaces);
-  const efficiencyBonusPct = harmonyPct - 50;
-  const efficiencyMult = Math.max(0.1, 1 + efficiencyBonusPct / 100);
-  return {
-    distinctRaces,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     harmonyPct,
     efficiencyBonusPct,
     efficiencyMult,

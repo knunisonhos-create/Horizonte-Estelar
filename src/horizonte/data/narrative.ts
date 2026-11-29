@@ -739,7 +739,6 @@ export function checkMissionReadyInLocation(
       reason: `Etapa ${step}/${total} cumprida no local! Avance para a próxima etapa.`,
     };
   }
-<<<<<<< HEAD
   if (mission.type === 'missao_principal') {
     const alreadyScanned =
       mission.mainMissionAction === 'escanear_planeta' &&
@@ -760,8 +759,6 @@ export function checkMissionReadyInLocation(
       reason: actionHint,
     };
   }
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   return { ready: true, reason: 'Pronta para entrega no local!' };
 }
 
@@ -849,7 +846,6 @@ export function getMissionColoredSummary(mission: Mission): Array<{ text: string
       { text: loc, tone: 'loc' },
     ];
   }
-<<<<<<< HEAD
   if (mission.type === 'missao_principal') {
     const actText =
       mission.mainMissionActionDone
@@ -867,8 +863,6 @@ export function getMissionColoredSummary(mission: Mission): Array<{ text: string
       { text: loc, tone: 'loc' },
     ];
   }
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   return [
     { text: mission.title + ' · ', tone: 'normal' },
     { text: loc, tone: 'loc' },
@@ -910,11 +904,7 @@ export function ruinedHabitability(planet: PlanetData): HabitabilityFactors {
     gravityG: collapsedG,
     radiationLevel: 100,
     geologicalStability: 0,
-<<<<<<< HEAD
     threats: ['Calor extremo', 'Radiação intensa', 'Terror sombrio'],
-=======
-    threats: ['Inabitável', 'Crosta destruída', 'Cinzas radioativas'],
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   };
 }
 

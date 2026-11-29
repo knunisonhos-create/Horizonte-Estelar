@@ -96,10 +96,7 @@ import {
   getRenownTierName,
   planetForRisk,
 } from '../data/narrative';
-<<<<<<< HEAD
 import { MAIN_MISSION_ACTION_LABELS } from '../data/mainMissions';
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 import {
   compartmentUsed,
   computeCrewBonuses,
@@ -133,21 +130,13 @@ import {
   tableDeltaPct,
   unitBuyPrice,
 } from '../engine/market';
-<<<<<<< HEAD
 import { computePlanetPopulation, computeSystemPopulation, pickSpeciesFromPopulation } from '../engine/population';
-=======
-import { computePlanetPopulation, pickSpeciesFromPopulation } from '../engine/population';
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 import { neededResourceIds } from '../engine/resourceNeeds';
 import {
   COLONY_COST,
   evaluatePlanetConditionRisk,
   getSystemExtractionLicenseStatus,
   HEADQUARTERS_COST,
-<<<<<<< HEAD
-=======
-  THREAT_TO_HAZARD,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 } from '../engine/planetaryActions';
 import {
   EXTRACTION_CLASS_LABELS,
@@ -192,11 +181,8 @@ function ExtractResourceButton({
   techCategory,
   activeTechCategory,
   techBonusText,
-<<<<<<< HEAD
   requiredExtractorLabel,
   hasExtractor,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   remaining,
   maxAmount,
   intervalLabel,
@@ -211,11 +197,8 @@ function ExtractResourceButton({
   techCategory?: FactionTechStyle;
   activeTechCategory?: FactionTechStyle;
   techBonusText?: string;
-<<<<<<< HEAD
   requiredExtractorLabel: string;
   hasExtractor: boolean;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   remaining: number;
   maxAmount: number;
   intervalLabel: string;
@@ -245,7 +228,6 @@ function ExtractResourceButton({
               {remaining}/{maxAmount}
             </span>
           </div>
-<<<<<<< HEAD
           <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
             <span
               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold ${
@@ -259,9 +241,6 @@ function ExtractResourceButton({
             </span>
             <span className="text-[11px] text-slate-400">{intervalLabel}</span>
           </div>
-=======
-          <div className="text-[11px] text-slate-400 mt-1">{intervalLabel}</div>
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         </div>
         <button
           type="button"
@@ -286,17 +265,6 @@ function ExtractResourceButton({
   );
 }
 
-<<<<<<< HEAD
-=======
-const THREAT_HAZARD_MAP: Record<string, string> = {
-  'Calor extremo': 'calor',
-  'Frio criogênico': 'frio',
-  'Radiação intensa': 'radiacao',
-  'Toxicidade atmosférica': 'toxicidade',
-  'Alta pressão': 'pressao',
-};
-
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 const RarityBadge: React.FC<{ rarity: Rarity }> = ({ rarity }) => {
   const st = RARITY_STYLES[rarity] ?? RARITY_STYLES.comum;
   return (
@@ -333,10 +301,7 @@ function MarketRow({
   name,
   nameClass,
   rarity,
-<<<<<<< HEAD
   level,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   techCategory,
   activeTechCategory,
   techBonusText,
@@ -353,10 +318,7 @@ function MarketRow({
   name: string;
   nameClass?: string;
   rarity: Rarity;
-<<<<<<< HEAD
   level?: number;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   techCategory?: FactionTechStyle;
   activeTechCategory?: FactionTechStyle;
   techBonusText?: string;
@@ -376,14 +338,11 @@ function MarketRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={`font-semibold ${nameClass ?? 'text-white'}`}>{name}</span>
-<<<<<<< HEAD
             {level && (
               <span className="px-1.5 py-0.5 rounded border border-cyan-500/40 bg-cyan-500/15 text-cyan-200 text-[10px] font-mono-tabular font-semibold">
                 Nv {level}
               </span>
             )}
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
             <RarityBadge rarity={rarity} />
             {techCategory && (
               <TechCategoryBadge
@@ -474,10 +433,7 @@ const MISSION_TYPE_ICON: Record<MissionType, React.ReactNode> = {
   guerra: <ShieldAlert className="w-3.5 h-3.5 text-rose-400 shrink-0" />,
   cadeia_faccao: <Compass className="w-3.5 h-3.5 text-purple-400 shrink-0" />,
   evento_narrativo: <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />,
-<<<<<<< HEAD
   missao_principal: <Flag className="w-3.5 h-3.5 text-cyan-400 shrink-0" />,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 };
 
 const PlanetBackdropArt: React.FC<{
@@ -939,15 +895,10 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
   );
 
   const crewSuitIds = getCrewSuitIds(campaign);
-<<<<<<< HEAD
-=======
-  const equippedSuitGear = crewSuitIds.map((id) => SUIT_GEAR_BY_ID[id]).filter(Boolean);
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   const equippedWeapon = activeShip.weaponId ? WEAPONS_BY_ID[activeShip.weaponId] : null;
   const equippedJumpDrive = JUMP_DRIVES_BY_ID[activeShip.jumpDriveId];
   const primaryShield = activeShip.shieldIds[0] ? SHIELDS_BY_ID[activeShip.shieldIds[0]] : null;
 
-<<<<<<< HEAD
   const licenseStatus = getSystemExtractionLicenseStatus(system, actualLevel, campaign);
   const isHostileOrWar = Boolean(
     actualLevel >= 3 &&
@@ -955,24 +906,16 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
       ((campaign.factionRenown[ctrlFacId] ?? 0) <= -30 ||
         (campaign.activeWars[campaign.chosenFactionId] ?? []).includes(ctrlFacId))
   );
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   const riskInfo = evaluatePlanetConditionRisk(
     riskPlanet,
     crewSuitIds,
     bonuses.explorerBonus,
-<<<<<<< HEAD
     bonuses.hazardResistBonus,
     {
       unlicensedLocalGarrison: Boolean(actualLevel >= 3 && ctrlFacId && !licenseStatus.licensed && !isHostileOrWar),
       hostileMilitaryGarrison: isHostileOrWar,
     }
   );
-=======
-    bonuses.hazardResistBonus
-  );
-  const licenseStatus = getSystemExtractionLicenseStatus(system, actualLevel, campaign);
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
   const visibleDeposits = planet.deposits.filter((d) => !d.hiddenUntilHighScan || shipStats.hasLongScanner);
   const atmoDeposits = visibleDeposits.filter((d) => RESOURCES_BY_ID[d.resourceId]?.extractionClass === 'coletor_atmosferico');
@@ -1004,12 +947,9 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
   const localReadyMissions = campaign.missions.filter(
     (m) => m.status === 'aceita' && checkMissionReadyInLocation(m, campaign).ready
   );
-<<<<<<< HEAD
   const localMainMissions = campaign.missions.filter(
     (m) => m.status === 'aceita' && m.type === 'missao_principal' && m.targetPlanetId === planet.id
   );
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
   const crewCandidates = useMemo(() => {
     if (actualLevel < 3) return [];
@@ -1094,7 +1034,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
     return true;
   };
 
-<<<<<<< HEAD
   const maxCatalogPerCategory =
     actualLevel >= 5 ? 10 : actualLevel === 4 ? 6 : actualLevel === 3 ? 3 : 0;
 
@@ -1200,24 +1139,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
       return 0;
     }
   );
-=======
-  const marketWeapons = WEAPONS.filter(
-    (w) =>
-      isOriginAccessible(w) &&
-      (rarityRank(w.rarity) <= rarityMaxRank || (isFactionMatch(w.factionStyle) && rarityRank(w.rarity) <= rarityMaxRank + 1))
-  );
-  const marketShields = SHIELDS.filter(
-    (s) =>
-      isOriginAccessible(s) &&
-      (rarityRank(s.rarity) <= rarityMaxRank || (isFactionMatch(s.factionStyle) && rarityRank(s.rarity) <= rarityMaxRank + 1))
-  );
-  const marketExtractors = EXTRACTORS.filter((e) => isOriginAccessible(e) && rarityRank(e.rarity) <= rarityMaxRank + 1);
-  const marketShipExtractors = marketExtractors.filter((e) => e.extractorScope === 'nave');
-  const marketManualExtractors = marketExtractors.filter((e) => e.extractorScope === 'manual');
-  const marketUtilities = UTILITY_MODULES.filter((u) => isOriginAccessible(u) && rarityRank(u.rarity) <= rarityMaxRank + 1);
-  const marketDrives = JUMP_DRIVES.filter((j) => rarityRank(j.rarity) <= rarityMaxRank);
-  const marketSuit = SUIT_GEAR.filter((g) => isOriginAccessible(g) && rarityRank(g.rarity) <= rarityMaxRank + 1);
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
   const cargoFree = Math.max(0, shipStats.cargoCapacity - compartmentUsed(campaign, activeShip));
 
@@ -1245,11 +1166,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
     },
     {
       id: 'descida',
-<<<<<<< HEAD
       label: 'Expedição',
-=======
-      label: 'Descer em solo para explorar',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       icon: <Footprints className="w-3.5 h-3.5" />,
       accent: 'border-emerald-500/45 text-emerald-200 bg-emerald-500/15',
       visible: isScanned && !pt.noSurface,
@@ -1305,11 +1222,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
   return (
     <div className="h-full flex flex-col bg-[#090e1a]/96 border-l border-slate-800 text-slate-100 p-3 gap-2.5 overflow-hidden">
       {/* ========================================================================
-<<<<<<< HEAD
           CARD 1: Ficha do planeta. Recolhe automaticamente ao clicar nos botões do planeta.
-=======
-          CARD 1: Ficha do planeta. Recolhe ao abrir comércio ou conversa.
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       ======================================================================== */}
       <section data-tutorial-id="planet-info-card" className={`shrink-0 relative overflow-hidden rounded-xl border ${actualLevel === -1 ? 'border-orange-500/60' : 'border-slate-700/80'} bg-slate-950 shadow-lg`}>
         {infoCollapsed && (
@@ -1553,20 +1466,13 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
 
               <div className="flex flex-wrap items-center gap-1 pt-0.5">
                 <span className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold ${riskInfo.badgeClass}`}>
-<<<<<<< HEAD
                   Grau {riskInfo.planetRiskLabel} · {riskInfo.damageMult === 0 ? '0× dano (100% inibido)' : `${riskInfo.damageMult}× dano`}
                 </span>
                 {riskInfo.threatDetails.length === 0 ? (
-=======
-                  Risco {riskInfo.conditionLabel} ({riskInfo.damageMult}× dano)
-                </span>
-                {habit.threats.length === 0 ? (
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                   <span className="px-1.5 py-0.5 rounded border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 text-[9px]">
                     Sem ameaças extremas
                   </span>
                 ) : (
-<<<<<<< HEAD
                   riskInfo.threatDetails.map((td) => {
                     const is100 = td.reductionPct >= 100;
                     const hasPartial = td.reductionPct > 0 && td.reductionPct < 100;
@@ -1583,22 +1489,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                       >
                         {is100 ? <ShieldCheck className="w-2.5 h-2.5" /> : <ShieldAlert className="w-2.5 h-2.5" />}
                         {td.threat} ({td.reductionPct > 0 ? `-${td.reductionPct}%` : '0%'})
-=======
-                  habit.threats.map((th) => {
-                    const hz = THREAT_HAZARD_MAP[th];
-                    const protectedBySuit = hz ? equippedSuitGear.some((g) => g.hazardType === hz) : false;
-                    return (
-                      <span
-                        key={th}
-                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[9px] font-medium ${
-                          protectedBySuit
-                            ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                            : 'bg-rose-500/15 border-rose-500/45 text-rose-300'
-                        }`}
-                      >
-                        {protectedBySuit ? <ShieldCheck className="w-2.5 h-2.5" /> : <ShieldAlert className="w-2.5 h-2.5" />}
-                        {th}
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                       </span>
                     );
                   })
@@ -1678,7 +1568,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
         </div>
       </section>
 
-<<<<<<< HEAD
       {localMainMissions.map((mm) => {
         const mmDone = Boolean(
           mm.mainMissionActionDone ||
@@ -1723,8 +1612,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
         );
       })}
 
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       {/* ========================================================================
           CARD 2: Botões de Abas Visíveis Conforme Disponíveis no Nível
       ======================================================================== */}
@@ -1748,15 +1635,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                   onClick={() => {
                     setCardTab(btn.id);
                     onTabChange?.(btn.id);
-<<<<<<< HEAD
                     setInfoCollapsed(true);
-=======
-                    if (btn.id === 'comercio_estaleiro' || btn.id === 'conversar') {
-                      setInfoCollapsed(true);
-                    } else {
-                      setInfoCollapsed(false);
-                    }
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                     if (inOrbit && (btn.id === 'comercio_estaleiro' || btn.id === 'conversar')) {
                       onTriggerLanding?.(planet.id);
                     }
@@ -1779,7 +1658,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
       {/* ========================================================================
           CARD 3: Janela com os Itens, Controles ou Informações da Aba Selecionada
       ======================================================================== */}
-<<<<<<< HEAD
       <section
         data-tutorial-id="planet-body-area"
         data-tutorial-scroll="planet-body"
@@ -1790,9 +1668,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
         }}
         className="flex-1 min-h-0 overflow-y-auto bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-3.5 text-xs"
       >
-=======
-      <section data-tutorial-id="planet-body-area" data-tutorial-scroll="planet-body" className="flex-1 min-h-0 overflow-y-auto bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-3.5 text-xs">
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         {!isScanned ? (
           <div className="space-y-3 text-slate-300">
             <div className="font-semibold text-white flex items-center gap-2">
@@ -2052,11 +1927,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                             <div className="text-[11px] text-slate-400 line-clamp-2">
                               {cataloged
                                 ? `${cr.description} (Utilidade: ${cr.utility})`
-<<<<<<< HEAD
                                 : 'Use "Expedição" para escanear e catalogar esta espécie.'}
-=======
-                                : 'Use "Descer em solo para explorar" para escanear e catalogar esta espécie.'}
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                             </div>
                           </div>
                         </div>
@@ -2068,7 +1939,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
             )}
           </>
         ) : effectiveTab === 'descida' ? (
-<<<<<<< HEAD
           (() => {
             const groundBadge =
               actualLevel <= 1
@@ -2195,43 +2065,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                     </div>
                   </div>
                 )}
-=======
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2 bg-slate-900/75 border border-slate-800 rounded-xl p-3">
-              <div>
-                <div className="font-semibold text-emerald-200 flex items-center gap-1.5 text-sm">
-                  <Footprints className="w-4 h-4 text-emerald-400" />
-                  Descer em solo para explorar
-                </div>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  {actualLevel === 2
-                    ? 'Médio risco de revelar existência da civilização primitiva e sofrer dano ambiental.'
-                    : 'Médio risco de dano potencializado pela condição planetária. Coleta recursos e cataloga fauna local.'}
-                </p>
-              </div>
-              <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${riskInfo.badgeClass}`}>
-                {riskInfo.conditionLabel} ({riskInfo.damageMult}× dano)
-              </span>
-            </div>
-
-            <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2 text-[11px]">
-              <div className="font-semibold text-slate-200">Proteção do Traje & Tripulação Exploradora</div>
-              <div className="text-slate-300">
-                Ameaças descobertas sem traje adequado: <strong className="text-amber-300">{riskInfo.uncoveredThreats}</strong> ·
-                Bônus de Explorador: <strong className="text-emerald-300">+{Math.round(bonuses.explorerBonus)}</strong>
-              </div>
-            </div>
-
-            {planet.anomaly && !planet.anomaly.investigated && !overrides.anomalyInvestigated && (
-              <div className="bg-purple-950/35 border border-purple-500/40 rounded-xl p-2.5 text-[11px] text-purple-200 flex items-start gap-2">
-                <Sparkles className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-semibold text-purple-100">Anomalia detectada em solo: {planet.anomaly.title}.</span>{' '}
-                  A equipe investigará essa assinatura automaticamente ao descer para explorar este planeta.
-                </div>
-              </div>
-            )}
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
             <button
               type="button"
@@ -2323,11 +2156,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
               </div>
             )}
           </div>
-<<<<<<< HEAD
             );
           })()
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         ) : effectiveTab === 'atmosfera' ? (
           (() => {
             const atmoExtractors = activeShip.extractorIds
@@ -2345,18 +2175,12 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
 
             return (
               <div className="space-y-3">
-<<<<<<< HEAD
                 <div className="bg-slate-900/85 border border-sky-500/35 rounded-xl p-3 space-y-2.5">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-=======
-                <div className="flex items-center justify-between gap-2 bg-slate-900/75 border border-slate-800 rounded-xl p-3">
-                  <div>
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                     <div className="font-semibold text-sky-200 flex items-center gap-1.5 text-sm">
                       <Wind className="w-4 h-4 text-sky-400" />
                       Extrair recursos da atmosfera
                     </div>
-<<<<<<< HEAD
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${riskBadge.cls}`}>
                         {riskBadge.label}
@@ -2439,79 +2263,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                   {actualLevel >= 3 && system.controllingFactionId && !licenseStatus.licensed && licenseStatus.canBuy && (
                     <div className="border-t border-slate-800/80 pt-2 flex items-center justify-between gap-2 text-[11px] text-amber-200">
                       <span className="truncate opacity-90">{licenseStatus.reason}</span>
-=======
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Pouse em solo firme e recolha o que a atmosfera ainda guarda.
-                    </p>
-                  </div>
-                  <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${riskBadge.cls}`}>
-                    {riskBadge.label}
-                  </span>
-                </div>
-
-                {(() => {
-                  const suitGearList = getCrewSuitIds(campaign).map((id) => SUIT_GEAR_BY_ID[id]).filter(Boolean);
-                  return (
-                    <div className="bg-slate-900/90 border border-amber-500/45 rounded-xl p-3 space-y-2">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                        <ShieldAlert className="w-4 h-4 text-amber-400" />
-                        Riscos Ambientais & Proteção de Trajes
-                      </div>
-                      {planet.habitability.threats.length === 0 ? (
-                        <div className="text-[11px] text-emerald-300">Nenhum perigo ambiental extremo detectado.</div>
-                      ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                          {planet.habitability.threats.map((th) => {
-                            const hz = THREAT_TO_HAZARD[th];
-                            const protectedSuit = suitGearList.some((g) => g.hazardType === hz);
-                            return (
-                              <div
-                                key={th}
-                                className={`p-2 rounded-lg border text-[11px] flex items-center justify-between gap-2 ${
-                                  protectedSuit
-                                    ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
-                                    : 'bg-rose-950/30 border-rose-500/50 text-rose-200'
-                                }`}
-                              >
-                                <span className="font-medium flex items-center gap-1">
-                                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                                  {th}
-                                </span>
-                                <span
-                                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                                    protectedSuit ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
-                                  }`}
-                                >
-                                  {protectedSuit ? 'Traje Protege ✓' : 'Desprotegido ⚠️'}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {actualLevel >= 3 && system.controllingFactionId && (
-                  <div
-                    className={`rounded-lg px-3 py-2 border text-[11px] flex items-center justify-between gap-2 ${
-                      licenseStatus.licensed
-                        ? 'bg-emerald-950/25 border-emerald-500/35 text-emerald-300'
-                        : 'bg-amber-950/30 border-amber-500/45 text-amber-200'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <FileBadge className="w-4 h-4 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="font-semibold">
-                          {licenseStatus.licensed ? 'Licença de Extração Ativa' : 'Sem Licença de Extração neste Sistema'}
-                        </div>
-                        <div className="text-[10px] opacity-85 truncate">{licenseStatus.reason}</div>
-                      </div>
-                    </div>
-                    {!licenseStatus.licensed && licenseStatus.canBuy && (
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                       <button
                         type="button"
                         disabled={campaign.credits < licenseStatus.buyCost}
@@ -2520,15 +2271,9 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                       >
                         Comprar Licença ({licenseStatus.buyCost} cr)
                       </button>
-<<<<<<< HEAD
                     </div>
                   )}
                 </div>
-=======
-                    )}
-                  </div>
-                )}
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
                 {atmoDeposits.length === 0 ? (
                   <div className="text-[11px] text-slate-400 bg-slate-900/60 border border-slate-800 rounded-lg p-2.5">
@@ -2557,17 +2302,11 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                           techCategory={r.factionStyle}
                           activeTechCategory={bonuses.activeTechCategory}
                           techBonusText="+15% ext."
-<<<<<<< HEAD
                           requiredExtractorLabel={EXTRACTION_CLASS_LABELS[r.extractionClass]}
                           hasExtractor={!noTool}
                           remaining={d.remaining}
                           maxAmount={d.maxAmount}
                           intervalLabel={noTool ? 'Instale o extrator na nave' : formatExtractInterval(atmoRate)}
-=======
-                          remaining={d.remaining}
-                          maxAmount={d.maxAmount}
-                          intervalLabel={noTool ? 'Equipe um coletor atmosférico' : formatExtractInterval(atmoRate)}
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                           active={active}
                           progress={miningProgress}
                           disabled={!inOrbit || empty || noTool}
@@ -2577,11 +2316,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                               : empty
                               ? 'Reserva esgotada'
                               : noTool
-<<<<<<< HEAD
                               ? `Sem ${EXTRACTION_CLASS_LABELS[r.extractionClass]} instalado na nave`
-=======
-                              ? 'Sem coletor atmosférico na nave'
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                               : pt.noSurface
                               ? 'Gigante sem solo: a coleta fica em órbita'
                               : 'A coleta começa em seguida'
@@ -2612,18 +2347,12 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
 
             return (
               <div className="space-y-3">
-<<<<<<< HEAD
                 <div className="bg-slate-900/85 border border-amber-500/35 rounded-xl p-3 space-y-2.5">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-=======
-                <div className="flex items-center justify-between gap-2 bg-slate-900/75 border border-slate-800 rounded-xl p-3">
-                  <div>
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                     <div className="font-semibold text-amber-200 flex items-center gap-1.5 text-sm">
                       <Pickaxe className="w-4 h-4 text-amber-400" />
                       Extrair recursos do solo
                     </div>
-<<<<<<< HEAD
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${groundBadge.cls}`}>
                         {groundBadge.label}
@@ -2706,79 +2435,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                   {actualLevel >= 3 && system.controllingFactionId && !licenseStatus.licensed && licenseStatus.canBuy && (
                     <div className="border-t border-slate-800/80 pt-2 flex items-center justify-between gap-2 text-[11px] text-amber-200">
                       <span className="truncate opacity-90">{licenseStatus.reason}</span>
-=======
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Pouse a nave em solo firme e explore minas de recursos naturais.
-                    </p>
-                  </div>
-                  <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold shrink-0 ${groundBadge.cls}`}>
-                    {groundBadge.label}
-                  </span>
-                </div>
-
-                {(() => {
-                  const suitGearList = getCrewSuitIds(campaign).map((id) => SUIT_GEAR_BY_ID[id]).filter(Boolean);
-                  return (
-                    <div className="bg-slate-900/90 border border-amber-500/45 rounded-xl p-3 space-y-2">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                        <ShieldAlert className="w-4 h-4 text-amber-400" />
-                        Riscos Ambientais & Proteção de Trajes
-                      </div>
-                      {planet.habitability.threats.length === 0 ? (
-                        <div className="text-[11px] text-emerald-300">Nenhum perigo ambiental extremo detectado.</div>
-                      ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                          {planet.habitability.threats.map((th) => {
-                            const hz = THREAT_TO_HAZARD[th];
-                            const protectedSuit = suitGearList.some((g) => g.hazardType === hz);
-                            return (
-                              <div
-                                key={th}
-                                className={`p-2 rounded-lg border text-[11px] flex items-center justify-between gap-2 ${
-                                  protectedSuit
-                                    ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
-                                    : 'bg-rose-950/30 border-rose-500/50 text-rose-200'
-                                }`}
-                              >
-                                <span className="font-medium flex items-center gap-1">
-                                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                                  {th}
-                                </span>
-                                <span
-                                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                                    protectedSuit ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
-                                  }`}
-                                >
-                                  {protectedSuit ? 'Traje Protege ✓' : 'Desprotegido ⚠️'}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {actualLevel >= 3 && system.controllingFactionId && (
-                  <div
-                    className={`rounded-lg px-3 py-2 border text-[11px] flex items-center justify-between gap-2 ${
-                      licenseStatus.licensed
-                        ? 'bg-emerald-950/25 border-emerald-500/35 text-emerald-300'
-                        : 'bg-amber-950/30 border-amber-500/45 text-amber-200'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <FileBadge className="w-4 h-4 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="font-semibold">
-                          {licenseStatus.licensed ? 'Licença de Extração Ativa' : 'Sem Licença de Extração neste Sistema'}
-                        </div>
-                        <div className="text-[10px] opacity-85 truncate">{licenseStatus.reason}</div>
-                      </div>
-                    </div>
-                    {!licenseStatus.licensed && licenseStatus.canBuy && (
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                       <button
                         type="button"
                         disabled={campaign.credits < licenseStatus.buyCost}
@@ -2787,15 +2443,9 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                       >
                         Comprar Licença ({licenseStatus.buyCost} cr)
                       </button>
-<<<<<<< HEAD
                     </div>
                   )}
                 </div>
-=======
-                    )}
-                  </div>
-                )}
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
                 {groundDeposits.length === 0 ? (
                   <div className="text-[11px] text-slate-400 bg-slate-900/60 border border-slate-800 rounded-lg p-2.5">
@@ -2810,14 +2460,10 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         ...activeShip.extractorIds,
                         ...getCrewManualExtractorIds(campaign),
                       ];
-<<<<<<< HEAD
                       const shipTools = activeShip.extractorIds
                         .map((id) => EXTRACTORS_BY_ID[id])
                         .filter((ex) => ex && ex.extractionClass === r.extractionClass && ex.extractorScope === 'nave');
                       const manualTools = getCrewManualExtractorIds(campaign)
-=======
-                      const tools = combinedGroundExtractors
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                         .map((id) => EXTRACTORS_BY_ID[id])
                         .filter((ex) => ex && ex.extractionClass === r.extractionClass);
                       const rate = getEffectiveExtractorRate(
@@ -2829,12 +2475,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                       );
                       const active = miningTargetId === d.id;
                       const empty = d.remaining <= 0;
-<<<<<<< HEAD
                       const noTool = shipTools.length === 0 || rate <= 0;
                       const reqLabel = EXTRACTION_CLASS_LABELS[r.extractionClass];
-=======
-                      const noTool = tools.length === 0;
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                       return (
                         <ExtractResourceButton
                           key={d.id}
@@ -2843,7 +2485,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                           techCategory={r.factionStyle}
                           activeTechCategory={bonuses.activeTechCategory}
                           techBonusText="+15% ext."
-<<<<<<< HEAD
                           requiredExtractorLabel={reqLabel}
                           hasExtractor={!noTool}
                           remaining={d.remaining}
@@ -2855,11 +2496,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                                 : `Instale ${reqLabel} na nave`
                               : formatExtractInterval(rate)
                           }
-=======
-                          remaining={d.remaining}
-                          maxAmount={d.maxAmount}
-                          intervalLabel={noTool ? `Requer ${EXTRACTION_CLASS_LABELS[r.extractionClass]}` : formatExtractInterval(rate)}
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                           active={active}
                           progress={miningProgress}
                           disabled={!inOrbit || empty || noTool}
@@ -2868,11 +2504,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                               ? 'Entre em órbita para pousar'
                               : empty
                               ? 'Depósito esgotado'
-<<<<<<< HEAD
                               : noTool
                               ? `Extratores manuais não extraem sozinhos — equipe ${reqLabel} na nave`
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                               : 'Mina pronta no solo firme'
                           }
                           onToggle={() => {
@@ -3452,27 +3085,18 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
               })()
             ) : marketMode === 'comercio' ? (
               (() => {
-<<<<<<< HEAD
                 const allResourceRows: Array<{ id: string; band: 'local' | 'sistema' }> = [];
-=======
-                const resourceRows: Array<{ id: string; band: 'local' | 'sistema' }> = [];
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                 const seenRes = new Set<string>();
                 for (const deposit of planet.deposits) {
                   if (deposit.remaining <= 0 || seenRes.has(deposit.resourceId)) continue;
                   seenRes.add(deposit.resourceId);
-<<<<<<< HEAD
                   allResourceRows.push({ id: deposit.resourceId, band: 'local' });
-=======
-                  resourceRows.push({ id: deposit.resourceId, band: 'local' });
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                 }
                 for (const other of system.planets) {
                   if (other.id === planet.id) continue;
                   for (const deposit of other.deposits) {
                     if (deposit.remaining <= 0 || seenRes.has(deposit.resourceId)) continue;
                     seenRes.add(deposit.resourceId);
-<<<<<<< HEAD
                     allResourceRows.push({ id: deposit.resourceId, band: 'sistema' });
                   }
                 }
@@ -3500,12 +3124,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                     return 0;
                   }
                 );
-=======
-                    resourceRows.push({ id: deposit.resourceId, band: 'sistema' });
-                  }
-                }
-                const accessibleConsumables = CONSUMABLES.filter((con) => isOriginAccessible(con));
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                 const buyEquipGroups = [
                   {
                     key: 'buy_weapon',
@@ -3523,11 +3141,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                   },
                   {
                     key: 'buy_extractor_ship',
-<<<<<<< HEAD
                     label: 'Extratores de Nave',
-=======
-                    label: 'Extratores de Nave (máx. 2/nave)',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                     cat: 'extractor' as const,
                     items: marketShipExtractors,
                     icon: <Pickaxe className="w-3.5 h-3.5 text-amber-400 shrink-0" />,
@@ -3799,10 +3413,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                                 name={meta.name}
                                 nameClass={rStyle.text}
                                 rarity={meta.rarity}
-<<<<<<< HEAD
                                 level={meta.level}
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                                 techCategory={meta.factionStyle}
                                 activeTechCategory={bonuses.activeTechCategory}
                                 techBonusText={equipBonusText}
@@ -3863,7 +3474,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                 {/* Projetos */}
                 <div className="space-y-2">
                   <div className="font-semibold text-slate-300">Plantas & Produção</div>
-<<<<<<< HEAD
                   {(() => {
                     const accessibleBps = BLUEPRINTS.filter(
                       (bp) =>
@@ -3877,27 +3487,14 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                       (bp) => (bp.factionExclusiveId === ctrlFac?.id ? 2 : isFactionMatch(bp.factionStyle) ? 1 : 0)
                     );
                     return [...ownedBps, ...forSaleBps].sort((a, b) => {
-=======
-                  {BLUEPRINTS.filter(
-                    (bp) =>
-                      isShipyardBlueprintAccessible(bp) &&
-                      (campaign.blueprintsOwned.includes(bp.id) || planetTech >= bp.minPlanetLevel)
-                  )
-                    .sort((a, b) => {
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                       const aOwned = campaign.blueprintsOwned.includes(a.id) ? 1 : 0;
                       const bOwned = campaign.blueprintsOwned.includes(b.id) ? 1 : 0;
                       if (bOwned !== aOwned) return bOwned - aOwned;
                       const aLocal = a.factionExclusiveId === ctrlFac?.id ? 1 : 0;
                       const bLocal = b.factionExclusiveId === ctrlFac?.id ? 1 : 0;
                       return bLocal - aLocal;
-<<<<<<< HEAD
                     });
                   })().map((bp) => {
-=======
-                    })
-                    .map((bp) => {
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                     const owned = campaign.blueprintsOwned.includes(bp.id);
                     const bpPurchased = campaign.planetPurchases?.[planet.id]?.[blueprintStockKey(bp.id)] ?? 0;
                     const bpStock = owned ? 0 : planetBlueprintRemainingStock(bpPurchased);
@@ -3987,7 +3584,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                 {/* Comprar Casco Completo */}
                 <div className="space-y-2">
                   <div className="font-semibold text-slate-300">Comprar Casco Completo</div>
-<<<<<<< HEAD
                   {pickPlanetCatalogItems(
                     HULLS.filter(
                       (h) =>
@@ -3996,12 +3592,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                     ),
                     'hull',
                     (h) => (h.factionExclusiveId === ctrlFac?.id ? 2 : isFactionMatch(h.factionStyle) ? 1 : 0)
-=======
-                  {HULLS.filter(
-                    (h) =>
-                      isShipyardHullAccessible(h) &&
-                      (h.factionExclusiveId === ctrlFac?.id || rarityRank(h.rarity) <= rarityMaxRank + 1)
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                   )
                     .sort((a, b) => {
                       const aLocal = a.factionExclusiveId === ctrlFac?.id ? 1 : 0;
@@ -4180,13 +3770,9 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                           <span className="truncate">{m.title}</span>
                         </div>
                         <div className="text-[10px] text-slate-300">
-<<<<<<< HEAD
                           {m.type === 'missao_principal' || m.type === 'evento_narrativo'
                             ? 'Desfecho e recompensas revelados ao concluir'
                             : `${getMissionColoredSummary(m).map((t) => t.text).join('')} · +${m.rewardCredits} cr`}
-=======
-                          {getMissionColoredSummary(m).map((t) => t.text).join('')} · +{m.rewardCredits} cr
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                         </div>
                       </div>
                       <button
@@ -4286,10 +3872,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                       const canHire = (canTakeActive || canTakeReserve) && campaign.credits >= cand.hireCost;
                       const skillTier = cand.skill >= 80 ? 5 : cand.skill >= 60 ? 4 : cand.skill >= 40 ? 3 : cand.skill >= 20 ? 2 : 1;
                       const candSpecies = SPECIES_BY_ID[cand.speciesId];
-<<<<<<< HEAD
                       const candLifeForm = candSpecies ? LIFE_FORMS_BY_ID[candSpecies.lifeFormId] : undefined;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
                       return (
                         <div
@@ -4308,14 +3891,10 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                               </div>
                               <div className="text-[10px] text-slate-300">{ROLE_LABELS[cand.role].desc}</div>
                               <div className="text-[10px] text-slate-400 font-mono-tabular flex flex-wrap gap-x-2">
-<<<<<<< HEAD
                                 <span>
                                   Espécie: {candSpecies?.name}
                                   {candLifeForm ? ` (${candLifeForm.name})` : ''}
                                 </span>
-=======
-                                <span>Espécie: {candSpecies?.name}</span>
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                                 <span>· Consumo: {Number(computeCrewMemberSupplyPerMin(cand, bonuses.supplyCostMult).toFixed(1))} mant./min</span>
                                 <span>· {canTakeActive ? 'Posto Ativo' : canTakeReserve ? 'Reserva (+5%)' : 'Sem vaga'}</span>
                               </div>

@@ -82,11 +82,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               Horizonte Estelar
             </h1>
             <span className="text-xs font-mono text-cyan-400 bg-cyan-950/60 border border-cyan-800/60 px-2 py-0.5 rounded">
-<<<<<<< HEAD
               v2.0.1
-=======
-              v2.0.0
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
             </span>
           </div>
 

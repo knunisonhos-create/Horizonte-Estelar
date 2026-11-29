@@ -258,7 +258,6 @@ export interface UtilityModuleDef {
   description: string;
 }
 
-<<<<<<< HEAD
 export type PlanetHazardType =
   | 'calor'
   | 'frio'
@@ -270,19 +269,13 @@ export type PlanetHazardType =
   | 'guarnicao_local'
   | 'guarnicao_militar';
 
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 export interface SuitGearDef {
   id: string;
   name: string;
   category: 'protecao' | 'ferramenta' | 'drone' | 'veiculo' | 'tanque';
-<<<<<<< HEAD
   hazardType?: PlanetHazardType;
   techTier?: 1 | 2 | 3 | 4 | 5;
   hazardReductionPct?: number;
-=======
-  hazardType?: 'calor' | 'frio' | 'radiacao' | 'toxicidade' | 'pressao';
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   explorationBonus: number;
   combatPower: number;
   price: number;
@@ -560,7 +553,6 @@ export type MissionType =
   | 'combate'
   | 'guerra'
   | 'cadeia_faccao'
-<<<<<<< HEAD
   | 'evento_narrativo'
   | 'missao_principal';
 
@@ -569,9 +561,6 @@ export type MainMissionPlanetAction =
   | 'expedicao'
   | 'extrair'
   | 'contato_npc';
-=======
-  | 'evento_narrativo';
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
 export interface Mission {
   id: string;
@@ -601,13 +590,10 @@ export interface Mission {
   eventId?: number;
   eventFollowUpBranch?: string;
   eventFollowUpDone?: boolean;
-<<<<<<< HEAD
   mainMissionStoryKey?: string;
   mainMissionStep?: number;
   mainMissionAction?: MainMissionPlanetAction;
   mainMissionActionDone?: boolean;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   rewardCredits: number;
   rewardRenown: number;
   rewardItemName?: string;
@@ -881,11 +867,8 @@ export interface PlayerCampaignState {
   eventAiAwakened?: boolean;
   eventCosmicSeedActive?: boolean;
   eventCooldownSec?: number;
-<<<<<<< HEAD
   /** Progresso das campanhas de Missão Principal por trama/facção. */
   mainMissionProgress?: Record<string, MainMissionProgressState>;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 }
 
 export type RandomEventScope = 'galactico' | 'planetario';
@@ -1031,7 +1014,6 @@ export interface ActiveNarrativeEventSession {
   outcomeTone?: 'sucesso' | 'parcial' | 'fracasso';
   isExplorationConclusion?: boolean;
 }
-<<<<<<< HEAD
 
 export type MainMissionAct = 'introducao' | 'desenvolvimento' | 'conclusao';
 
@@ -1108,5 +1090,3 @@ export interface ActiveMainMissionSession {
   lastConclusionText?: string;
   appliedConsequences: string[];
 }
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264

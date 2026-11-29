@@ -1080,16 +1080,12 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
               </div>
               <div className="pt-2 border-t border-slate-800 space-y-0.5 font-mono-tabular">
                 <div className="flex items-center justify-between text-xs">
-<<<<<<< HEAD
                   <span className="font-semibold text-white">
                     Harmonia da Tripulação{' '}
                     <span className="text-[10px] font-normal text-slate-400">
                       ({harmony.distinctLifeForms === 1 ? '1 forma de vida' : `${harmony.distinctLifeForms} formas de vida`})
                     </span>
                   </span>
-=======
-                  <span className="font-semibold text-white">Harmonia da Tripulação</span>
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                   <span
                     className={`font-bold ${
                       harmony.harmonyPct > 50
@@ -1195,11 +1191,7 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                   Combate solo <strong className="text-rose-300">+{suitCombatPower}</strong>
                 </div>
                 <div className="bg-slate-900/70 border border-slate-800 rounded-lg px-2 py-1.5 text-slate-300">
-<<<<<<< HEAD
                   Proteções <strong className="text-cyan-300">{suitHazardProtections}/9</strong>
-=======
-                  Proteções <strong className="text-cyan-300">{suitHazardProtections}/5</strong>
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                 </div>
                 <div className="bg-slate-900/70 border border-slate-800 rounded-lg px-2 py-1.5 text-slate-300">
                   Extr. Manuais <strong className="text-amber-300">{crewManualExtractorIds.length}</strong>
@@ -1234,14 +1226,11 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className={`font-semibold text-xs ${rStyle.text}`}>{meta.name}</span>
-<<<<<<< HEAD
                                 {meta.level && (
                                   <span className="px-1.5 py-0.5 rounded border border-cyan-500/40 bg-cyan-500/15 text-cyan-200 text-[10px] font-mono-tabular font-semibold">
                                     Nv {meta.level}
                                   </span>
                                 )}
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                                 <TechCategoryBadge
                                   category={meta.factionStyle}
                                   activeCategory={bonuses.activeTechCategory}
@@ -1354,13 +1343,9 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
 
                 return roleActives.map((member, mIdx) => {
                   const skillMeta = getSkillBadge(member.skill);
-<<<<<<< HEAD
                   const spDef = SPECIES_BY_ID[member.speciesId];
                   const spName = spDef?.name;
                   const lfName = spDef ? LIFE_FORMS_BY_ID[spDef.lifeFormId]?.name : undefined;
-=======
-                  const spName = SPECIES_BY_ID[member.speciesId]?.name;
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                   return (
                     <div
                       key={member.id}
@@ -1387,11 +1372,7 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                           <span>
                             {ROLE_INFO[role].desc}
                             {spName &&
-<<<<<<< HEAD
                               ` · ${spName}${lfName ? ` (${lfName})` : ''} (${Number(
-=======
-                              ` · ${spName} (${Number(
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                                 computeCrewMemberSupplyPerMin(
                                   member,
                                   bonuses.supplyCostMult,
@@ -1450,11 +1431,8 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                 reserveCrew.map((m) => {
                   const skillMeta = getSkillBadge(m.skill);
                   const roleFull = activeCrew.length >= hull.activeCrewPosts;
-<<<<<<< HEAD
                   const spDef = SPECIES_BY_ID[m.speciesId];
                   const lfName = spDef ? LIFE_FORMS_BY_ID[spDef.lifeFormId]?.name : undefined;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                   return (
                     <div
                       key={m.id}
@@ -1471,12 +1449,8 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                           </div>
                           <div className="text-[11px] text-cyan-300">{ROLE_INFO[m.role].label}</div>
                           <div className="text-[10px] text-slate-400">
-<<<<<<< HEAD
                             {ROLE_INFO[m.role].desc}
                             {spDef ? ` · ${spDef.name}${lfName ? ` (${lfName})` : ''}` : ''} ·{' '}
-=======
-                            {ROLE_INFO[m.role].desc} ·{' '}
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                             {Number(computeCrewMemberSupplyPerMin(m, bonuses.supplyCostMult).toFixed(1))} mant./min (reserva)
                           </div>
                         </div>

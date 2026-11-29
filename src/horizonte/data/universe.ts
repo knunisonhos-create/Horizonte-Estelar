@@ -759,11 +759,7 @@ function buildHabitability(
       gravityG: Math.round(rng.range(0.62, 1.35) * 100) / 100,
       radiationLevel: rng.int(68, 95),
       geologicalStability: rng.int(2, 14),
-<<<<<<< HEAD
       threats: ['Calor extremo', 'Radiação intensa', 'Terror sombrio'],
-=======
-      threats: ['Calor extremo', 'Radiação intensa', 'Crosta fraturada com magma exposto'],
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     };
   }
 
@@ -795,7 +791,6 @@ function buildHabitability(
 
   const gravityG = Math.round(rng.range(0.55, 1.85) * 100) / 100;
   const threats: string[] = [];
-<<<<<<< HEAD
   if (baseTemp > 65 || typeCode === 'TX04' || typeCode === 'TX15') threats.push('Calor extremo');
   if (baseTemp < -25 || typeCode === 'TX05' || typeCode === 'TX29') threats.push('Frio extremo');
   if (radiation > 55 || typeCode === 'TX13' || typeCode === 'TX15') threats.push('Radiação intensa');
@@ -819,17 +814,6 @@ function buildHabitability(
   if (typeCode === 'TX16' || typeCode === 'TX18' || typeCode === 'TX21' || typeCode === 'TX29') {
     threats.push('Terror sombrio');
   }
-=======
-  if (baseTemp > 65) threats.push('Calor extremo');
-  if (baseTemp < -25) threats.push('Frio criogênico');
-  if (radiation > 55) threats.push('Radiação intensa');
-  if (typeCode === 'TX02' || typeCode === 'TX07' || typeCode === 'TX13' || typeCode === 'TX26') {
-    threats.push('Toxicidade atmosférica');
-  }
-  if (gravityG > 1.45 || typeCode === 'TX12' || typeCode === 'TX08') {
-    threats.push('Alta pressão');
-  }
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
   let score = 55;
   if (level >= 1) score = rng.int(65, 96);
@@ -1148,11 +1132,7 @@ export function generateSolarSystem(summary: StarSystemSummary): StarSystemFull 
 
       const pName = isCapPlanet
         ? `${owner?.name.split(' ').slice(-1)[0] ?? 'Sede'} Prime`
-<<<<<<< HEAD
         : `${summary.name.replace(' (Prime)', '').replace(' (Selvagem)', '')} ${['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'][i] ?? String.fromCharCode(66 + i)}`;
-=======
-        : `${summary.name.replace(' (Prime)', '').replace(' (Selvagem)', '')} ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][i]}`;
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
       const planetEccentricity =
         !isCapPlanet && !summary.isCapital && (summary.isWildSpace || rng.chance(0.14)) && rng.chance(0.22)

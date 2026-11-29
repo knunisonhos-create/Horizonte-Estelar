@@ -26,11 +26,8 @@ import {
   Volume2,
   VolumeX,
   Zap,
-<<<<<<< HEAD
   Lock,
   Play,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 } from 'lucide-react';
 import type { FactionTechStyle, Mission, MissionType, PlayerCampaignState, Rarity, StarSystemSummary } from '../types/game';
 import {
@@ -73,7 +70,6 @@ import { generateSolarSystem, getSystemSummaryById } from '../data/universe';
 import { ALL_NARRATIVE_EVENTS, NARRATIVE_EVENTS_BY_ID } from '../engine/narrativeEventsEngine';
 import { EquipmentSprite, ResourceSprite } from './SpriteArt';
 import { SPECIAL_ABILITIES } from '../data/originPerks';
-<<<<<<< HEAD
 import {
   getMainMissionCampaignForFaction,
   getMainMissionStatus,
@@ -83,8 +79,6 @@ import {
   resolveCampaignFactionPair,
   resolveMainMissionStepForFaction,
 } from '../data/mainMissions';
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
 interface MissionsAndCodexPanelProps {
   mode: 'missions' | 'codex' | 'logbook';
@@ -95,24 +89,18 @@ interface MissionsAndCodexPanelProps {
   onCompleteMission: (mission: Mission) => void;
   onAbandonMission: (missionId: string) => void;
   onFormAlliance: (factionId: string) => void;
-<<<<<<< HEAD
   onAcceptMainMission?: (storyKey: string, factionId: string) => void;
   onOpenMainMission?: (storyKey: string, factionId: string) => void;
   onReviewMainMission?: (storyKey: string, factionId: string, stepNumber: number) => void;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   onOpenTutorial?: () => void;
   muted?: boolean;
   onToggleMute?: () => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
-<<<<<<< HEAD
   missionTabSync?: {
     seq: number;
     tab: 'principal' | 'aceitas' | 'finalizadas';
   };
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   tutorialSync?: {
     seq: number;
     codexTab?: 'faccoes' | 'especies' | 'vidas' | 'criaturas' | 'planetas' | 'itens' | 'habilidades' | 'diario';
@@ -130,10 +118,7 @@ const MISSION_ICON: Record<MissionType, React.ReactNode> = {
   guerra: <ShieldAlert className="w-3.5 h-3.5 text-rose-400 shrink-0" />,
   cadeia_faccao: <Compass className="w-3.5 h-3.5 text-purple-400 shrink-0" />,
   evento_narrativo: <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />,
-<<<<<<< HEAD
   missao_principal: <Flag className="w-3.5 h-3.5 text-cyan-400 shrink-0" />,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 };
 
 export function MissionCornerHud({
@@ -142,12 +127,9 @@ export function MissionCornerHud({
   onToggleMinimize,
   onOpenMission,
   onOpenMissionsPanel,
-<<<<<<< HEAD
   onOpenMainMissionPanel,
   onAcceptMainMission: _onAcceptMainMission,
   onOpenMainMission,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   highlightedSystemId,
   className = '',
   listClassName = 'max-h-[calc(var(--fit-h)*0.28)]',
@@ -157,17 +139,13 @@ export function MissionCornerHud({
   onToggleMinimize: () => void;
   onOpenMission?: (mission: Mission) => void;
   onOpenMissionsPanel?: () => void;
-<<<<<<< HEAD
   onOpenMainMissionPanel?: () => void;
   onAcceptMainMission?: (storyKey: string, factionId: string) => void;
   onOpenMainMission?: (storyKey: string, factionId: string) => void;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   highlightedSystemId?: string | null;
   className?: string;
   listClassName?: string;
 }) {
-<<<<<<< HEAD
   const activeShipForHud =
     campaign.ships.find((s) => s.uid === campaign.activeShipUid) ?? campaign.ships[0];
   const hudFactionId = activeShipForHud?.factionId ?? campaign.chosenFactionId;
@@ -180,9 +158,6 @@ export function MissionCornerHud({
     null;
   const hudMainStatus = hudMainCampaign ? getMainMissionStatus(campaign, hudMainCampaign) : null;
   const acceptedRaw = campaign.missions.filter((m) => m.status === 'aceita' && m.type !== 'missao_principal');
-=======
-  const acceptedRaw = campaign.missions.filter((m) => m.status === 'aceita');
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   const accepted = highlightedSystemId
     ? [...acceptedRaw].sort((a, b) => {
         const aMatch = a.targetSystemId === highlightedSystemId ? 0 : 1;
@@ -190,7 +165,6 @@ export function MissionCornerHud({
         return aMatch - bMatch;
       })
     : acceptedRaw;
-<<<<<<< HEAD
   const mainTargetMatches = Boolean(
     highlightedSystemId && hudMainStatus?.activeTask?.targetSystemId === highlightedSystemId
   );
@@ -198,11 +172,6 @@ export function MissionCornerHud({
     (highlightedSystemId
       ? accepted.filter((m) => m.targetSystemId === highlightedSystemId).length
       : 0) + (mainTargetMatches ? 1 : 0);
-=======
-  const highlightedCount = highlightedSystemId
-    ? accepted.filter((m) => m.targetSystemId === highlightedSystemId).length
-    : 0;
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
   if (minimized) {
     return (
@@ -253,7 +222,6 @@ export function MissionCornerHud({
           <ChevronDown className="w-4 h-4" />
         </button>
       </div>
-<<<<<<< HEAD
       <div className={`${listClassName} overflow-y-auto px-2.5 py-2 min-h-0 space-y-2`}>
         {hudMainCampaign && hudMainStatus && (() => {
           const hudTask = hudMainStatus.activeTask;
@@ -320,9 +288,6 @@ export function MissionCornerHud({
           </button>
           );
         })()}
-=======
-      <div className={`${listClassName} overflow-y-auto px-2.5 py-2 min-h-0`}>
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         {accepted.length === 0 ? (
           onOpenMissionsPanel ? (
             <button
@@ -394,29 +359,20 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
   onCompleteMission,
   onAbandonMission,
   onFormAlliance,
-<<<<<<< HEAD
   onAcceptMainMission: _onAcceptMainMission,
   onOpenMainMission,
   onReviewMainMission,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   onOpenTutorial,
   muted,
   onToggleMute,
   isFullscreen,
   onToggleFullscreen,
-<<<<<<< HEAD
   missionTabSync,
   tutorialSync,
 }) => {
   const [missionTab, setMissionTab] = useState<'principal' | 'aceitas' | 'finalizadas'>(
     missionTabSync?.tab ?? 'principal'
   );
-=======
-  tutorialSync,
-}) => {
-  const [missionTab, setMissionTab] = useState<'aceitas' | 'finalizadas'>('aceitas');
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   const [codexTab, setCodexTab] = useState<'faccoes' | 'especies' | 'vidas' | 'criaturas' | 'planetas' | 'itens' | 'habilidades' | 'eventos' | 'diario'>('faccoes');
   const [lifeFilter, setLifeFilter] = useState<string>('all');
   const [itemQuery, setItemQuery] = useState('');
@@ -427,25 +383,19 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
   const activeTechCategory = getActiveTechCategory(campaign);
 
   useEffect(() => {
-<<<<<<< HEAD
     if (missionTabSync?.tab) {
       setMissionTab(missionTabSync.tab);
     }
   }, [missionTabSync]);
 
   useEffect(() => {
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     if (tutorialSync?.codexTab) {
       setCodexTab(tutorialSync.codexTab);
     }
   }, [tutorialSync]);
 
   const acceptedMissions = campaign.missions.filter((m) => m.status === 'aceita');
-<<<<<<< HEAD
   const regularAcceptedCount = acceptedMissions.filter((m) => m.type !== 'missao_principal').length;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   const finishedMissions = campaign.missions.filter((m) => m.status === 'finalizada');
 
   const filteredCreatures = useMemo(
@@ -526,11 +476,7 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
               <h2 className="font-display text-lg font-bold text-white flex items-center gap-2 mt-0.5">
                 {mode === 'missions' && <FileText className="w-4 h-4 text-cyan-400" />}
                 {mode === 'logbook' && <ScrollText className="w-4 h-4 text-emerald-400" />}
-<<<<<<< HEAD
                 {mode === 'missions' ? `Missões (${regularAcceptedCount}/5)` : 'Diário de Bordo'}
-=======
-                {mode === 'missions' ? `Missões (${acceptedMissions.length}/5)` : 'Diário de Bordo'}
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
               </h2>
             </div>
             <button
@@ -614,7 +560,6 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
         )}
 
         {mode === 'missions' && (
-<<<<<<< HEAD
           <div className="grid grid-cols-3 gap-1.5 text-xs">
             <button
               type="button"
@@ -632,32 +577,17 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
               type="button"
               onClick={() => setMissionTab('aceitas')}
               className={`py-2 px-1 rounded-xl font-medium cursor-pointer transition-colors ${
-=======
-          <div className="grid grid-cols-2 gap-1.5 text-[13px]">
-            <button
-              type="button"
-              onClick={() => setMissionTab('aceitas')}
-              className={`py-2 rounded-xl font-medium cursor-pointer transition-colors ${
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                 missionTab === 'aceitas'
                   ? 'bg-cyan-500 text-slate-950 font-semibold'
                   : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-800'
               }`}
             >
-<<<<<<< HEAD
               Aceitas ({regularAcceptedCount}/5)
-=======
-              Aceitas ({acceptedMissions.length}/5)
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
             </button>
             <button
               type="button"
               onClick={() => setMissionTab('finalizadas')}
-<<<<<<< HEAD
               className={`py-2 px-1 rounded-xl font-medium cursor-pointer transition-colors ${
-=======
-              className={`py-2 rounded-xl font-medium cursor-pointer transition-colors ${
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                 missionTab === 'finalizadas'
                   ? 'bg-cyan-500 text-slate-950 font-semibold'
                   : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-800'
@@ -769,7 +699,6 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
 
       {/* CARD 3: Scrollable Active Content Card */}
       <section data-tutorial-scroll="codex-body" className="flex-1 min-h-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-3.5 overflow-y-auto space-y-3 text-xs">
-<<<<<<< HEAD
         {mode === 'missions' && missionTab === 'principal' && (
           <div className="space-y-3">
             {[...MAIN_MISSION_CAMPAIGNS]
@@ -1083,8 +1012,6 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
           </div>
         )}
 
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         {mode === 'missions' && missionTab === 'aceitas' && (
           <>
             {acceptedMissions.length === 0 ? (
@@ -1117,15 +1044,11 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {MISSION_ICON[m.type]}
-<<<<<<< HEAD
                           <span className="font-semibold text-sm text-white">
                             {m.type === 'missao_principal' && !check.ready
                               ? `Missão Principal · Capítulo ${m.mainMissionStep ?? ''}`
                               : m.title}
                           </span>
-=======
-                          <span className="font-semibold text-sm text-white">{m.title}</span>
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                           {m.type === 'guerra' && (
                             <span className="px-1.5 py-0.5 rounded border border-rose-500/50 bg-rose-500/15 text-rose-300 text-[11px] font-semibold">
                               {m.warKind === 'bombardeio'
@@ -1165,7 +1088,6 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
                           ))}
                         </div>
                       </div>
-<<<<<<< HEAD
                       {m.type !== 'missao_principal' && (
                         <button
                           type="button"
@@ -1175,15 +1097,6 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
                           Abandonar
                         </button>
                       )}
-=======
-                      <button
-                        type="button"
-                        onClick={() => onAbandonMission(m.id)}
-                        className="text-xs text-slate-400 hover:text-rose-400 underline shrink-0 cursor-pointer"
-                      >
-                        Abandonar
-                      </button>
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                     </div>
 
                     {reqRes && reqResStyle && (
@@ -1214,11 +1127,7 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-t border-slate-800 pt-2">
                       <span className="font-mono-tabular text-amber-300">
-<<<<<<< HEAD
                         {m.type === 'evento_narrativo' || m.type === 'missao_principal' ? (
-=======
-                        {m.type === 'evento_narrativo' ? (
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                           'Desfecho e recompensas revelados ao concluir'
                         ) : (
                           <>
@@ -1234,13 +1143,9 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
                         className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-semibold cursor-pointer"
                       >
                         {check.ready
-<<<<<<< HEAD
                           ? m.type === 'missao_principal'
                             ? 'Concluir Missão Principal'
                             : m.type === 'cadeia_faccao' && (m.chainStep ?? 1) < (m.chainTotal ?? 3)
-=======
-                          ? m.type === 'cadeia_faccao' && (m.chainStep ?? 1) < (m.chainTotal ?? 3)
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                             ? `Avançar Etapa (${m.chainStep ?? 1}/${m.chainTotal ?? 3})`
                             : m.type === 'guerra' || m.type === 'cadeia_faccao'
                             ? 'Concluir Missão'
@@ -1261,7 +1166,6 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
             {finishedMissions.length === 0 ? (
               <div className="text-slate-400 text-[13px] italic py-6 text-center">Nenhuma missão concluída ainda.</div>
             ) : (
-<<<<<<< HEAD
               finishedMissions.map((m) => {
                 const isMainStory = m.type === 'missao_principal' && Boolean(m.mainMissionStoryKey && m.mainMissionStep);
                 if (isMainStory && onReviewMainMission) {
@@ -1307,23 +1211,6 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
                   </div>
                 );
               })
-=======
-              finishedMissions.map((m) => (
-                <div
-                  key={m.id}
-                  className="bg-slate-950/70 border border-emerald-500/30 rounded-xl p-3.5 flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="font-semibold text-sm text-emerald-300 flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span className="truncate">{m.title}</span>
-                    </div>
-                    <div className="text-xs text-slate-400 mt-0.5">{m.description}</div>
-                  </div>
-                  <span className="font-mono-tabular text-xs text-amber-300 shrink-0">+{m.rewardCredits} créditos</span>
-                </div>
-              ))
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
             )}
           </>
         )}

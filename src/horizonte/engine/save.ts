@@ -186,10 +186,7 @@ export function createStarterCampaign(
     eventAiAwakened: false,
     eventCosmicSeedActive: false,
     eventCooldownSec: 0,
-<<<<<<< HEAD
     mainMissionProgress: {},
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   };
 }
 
@@ -375,13 +372,10 @@ export function validateAndMigrateSave(raw: unknown): PlayerCampaignState | null
     eventAiAwakened: Boolean(obj.eventAiAwakened),
     eventCosmicSeedActive: Boolean(obj.eventCosmicSeedActive),
     eventCooldownSec: Number.isFinite(obj.eventCooldownSec) ? Number(obj.eventCooldownSec) : 0,
-<<<<<<< HEAD
     mainMissionProgress:
       obj.mainMissionProgress && typeof obj.mainMissionProgress === 'object'
         ? obj.mainMissionProgress
         : {},
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   };
 }
 

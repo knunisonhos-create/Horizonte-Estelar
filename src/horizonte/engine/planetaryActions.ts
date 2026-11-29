@@ -1,25 +1,15 @@
-<<<<<<< HEAD
 import type { PlanetData, PlanetHazardType, PlayerCampaignState, Rarity, StarSystemSummary } from '../types/game';
-=======
-import type { PlanetData, PlayerCampaignState, StarSystemSummary } from '../types/game';
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 import { SUIT_GEAR_BY_ID } from '../data/items';
 import { FACTIONS_BY_ID, SPECIES_BY_ID } from '../data/lifeforms';
 import { WILD_SYSTEM_SENTINEL } from './galacticWar';
 
-<<<<<<< HEAD
 export const THREAT_TO_HAZARD: Record<string, PlanetHazardType> = {
   'Calor extremo': 'calor',
   'Frio extremo': 'frio',
-=======
-export const THREAT_TO_HAZARD: Record<string, string> = {
-  'Calor extremo': 'calor',
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   'Frio criogênico': 'frio',
   'Radiação intensa': 'radiacao',
   'Toxicidade atmosférica': 'toxicidade',
   'Alta pressão': 'pressao',
-<<<<<<< HEAD
   'Fauna predadora': 'fauna',
   'Terror sombrio': 'sombrio',
   'Guarnição local': 'guarnicao_local',
@@ -69,23 +59,10 @@ function getSuitReductionPct(suit: { rarity: Rarity; techTier?: number; hazardRe
   return suit.rarity === 'lendário' ? Math.min(100, raw) : Math.min(95, raw);
 }
 
-=======
-};
-
-export interface PlanetConditionRisk {
-  conditionLabel: 'Favorável' | 'Adversa' | 'Hostil' | 'Extrema';
-  damageMult: number;
-  riskBonusPct: number;
-  uncoveredThreats: number;
-  badgeClass: string;
-}
-
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 export function evaluatePlanetConditionRisk(
   planet: PlanetData,
   suitGearIds: string[],
   explorerBonus = 0,
-<<<<<<< HEAD
   hazardResistBonus = 0,
   context?: PlanetRiskContext
 ): PlanetConditionRisk {
@@ -201,66 +178,22 @@ export function evaluatePlanetConditionRisk(
           (hasThreats ? residualRatio * 24 - 8 : 0) -
           Math.min(18, explorerBonus * 0.12 + hazardResistBonus * 25)
       );
-=======
-  hazardResistBonus = 0
-): PlanetConditionRisk {
-  if (planet.level === -1) {
-    return {
-      damageMult: 3,
-      riskBonusPct: 80,
-      conditionLabel: 'Extrema',
-      badgeClass: 'bg-rose-500/20 border-rose-500/55 text-rose-300',
-      uncoveredThreats: 3,
-    };
-  }
-  const suitGear = suitGearIds.map((id) => SUIT_GEAR_BY_ID[id]).filter(Boolean);
-  let uncoveredThreats = 0;
-
-  for (const th of planet.habitability.threats) {
-    const hz = THREAT_TO_HAZARD[th];
-    if (hz && !suitGear.some((g) => g.hazardType === hz)) {
-      uncoveredThreats++;
-    }
-  }
-
-  const score = planet.habitability.score;
-  let baseMult = score >= 75 ? 1.0 : score >= 50 ? 1.25 : score >= 25 ? 1.55 : 1.9;
-  if (planet.habitability.radiationLevel >= 65) baseMult += 0.15;
-  if (planet.habitability.geologicalStability <= 45) baseMult += 0.2;
-  baseMult += uncoveredThreats * 0.35;
-
-  const explorerMitigation = Math.min(0.45, explorerBonus * 0.0025 + hazardResistBonus);
-  const damageMult = Math.max(0.75, Math.round(baseMult * (1 - explorerMitigation) * 100) / 100);
-  const riskBonusPct = Math.round(
-    (score < 50 ? (50 - score) * 0.28 : 0) +
-      uncoveredThreats * 9 -
-      Math.min(18, explorerBonus * 0.14 + hazardResistBonus * 28)
-  );
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
   let conditionLabel: PlanetConditionRisk['conditionLabel'] = 'Favorável';
   let badgeClass = 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300';
   if (damageMult >= 2.0) {
     conditionLabel = 'Extrema';
     badgeClass = 'bg-rose-500/20 border-rose-500/55 text-rose-300';
-<<<<<<< HEAD
   } else if (damageMult >= 1.35) {
     conditionLabel = 'Hostil';
     badgeClass = 'bg-orange-500/15 border-orange-500/45 text-orange-300';
   } else if (damageMult >= 0.75) {
-=======
-  } else if (damageMult >= 1.55) {
-    conditionLabel = 'Hostil';
-    badgeClass = 'bg-orange-500/15 border-orange-500/45 text-orange-300';
-  } else if (damageMult >= 1.2) {
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     conditionLabel = 'Adversa';
     badgeClass = 'bg-amber-500/15 border-amber-500/40 text-amber-300';
   }
 
   return {
     conditionLabel,
-<<<<<<< HEAD
     planetRiskLabel,
     damageMult,
     riskBonusPct,
@@ -268,11 +201,6 @@ export function evaluatePlanetConditionRisk(
     avgReductionPct,
     allThreats100Pct,
     threatDetails,
-=======
-    damageMult,
-    riskBonusPct,
-    uncoveredThreats,
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     badgeClass,
   };
 }

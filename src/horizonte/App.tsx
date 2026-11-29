@@ -7,26 +7,17 @@ import {
   Compass,
   FileText,
   Gauge,
-<<<<<<< HEAD
   Globe2,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   Radio,
   Rocket,
   Shield,
   Skull,
-<<<<<<< HEAD
   Sparkles,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   Swords,
 } from 'lucide-react';
 import type {
   ActiveEnemy,
-<<<<<<< HEAD
   ActiveMainMissionSession,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   ActiveNarrativeEventSession,
   CharacterAttributeId,
   CharacterGender,
@@ -34,10 +25,7 @@ import type {
   EncounterGearCategory,
   EncounterState,
   LogEntry,
-<<<<<<< HEAD
   MainMissionChoice,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   Mission,
   NarrativeEventChoice,
   OwnedShip,
@@ -199,7 +187,6 @@ import { MissionsAndCodexPanel, MissionCornerHud } from './components/MissionsAn
 import { GalacticWarPanel } from './components/GalacticWarPanel';
 import { EncounterModal } from './components/EncounterModal';
 import { NarrativeEventModal } from './components/NarrativeEventModal';
-<<<<<<< HEAD
 import { MainMissionModal } from './components/MainMissionModal';
 import {
   createMainMissionAssignment,
@@ -213,8 +200,6 @@ import {
   resolveMainMissionStepForFaction,
 } from './data/mainMissions';
 import { resolveMainMissionChoice } from './engine/mainMissionsEngine';
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 import { CombatPanel, type FleeState } from './components/CombatPanel';
 import { HyperspaceWarpOverlay } from './components/HyperspaceWarpOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -405,13 +390,10 @@ export default function App() {
   depletedDepositsRef.current = depletedDeposits;
   const [hullDestroyedModal, setHullDestroyedModal] = useState(false);
   const [activeNarrativeEvent, setActiveNarrativeEvent] = useState<ActiveNarrativeEventSession | null>(null);
-<<<<<<< HEAD
   const [activeMainMission, setActiveMainMission] = useState<ActiveMainMissionSession | null>(null);
   const [missionTabSync, setMissionTabSync] = useState<
     { seq: number; tab: 'principal' | 'aceitas' | 'finalizadas' } | undefined
   >(undefined);
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [landingPulse, setLandingPulse] = useState<{ planetId: string; nonce: number } | null>(null);
   const [bombardPulse, setBombardPulse] = useState<{ planetId: string; nonce: number } | null>(null);
@@ -435,10 +417,7 @@ export default function App() {
 
   const activeEventPanelOpen = Boolean(
     activeNarrativeEvent ||
-<<<<<<< HEAD
       activeMainMission ||
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       pendingEncounter ||
       (vnNodes && vnNodes[vnIndex] && !vnNodes[vnIndex].isOpening)
   );
@@ -723,11 +702,8 @@ export default function App() {
   showGalacticMapRef.current = showGalacticMap;
   const activeNarrativeEventRef = useRef(activeNarrativeEvent);
   activeNarrativeEventRef.current = activeNarrativeEvent;
-<<<<<<< HEAD
   const activeMainMissionRef = useRef(activeMainMission);
   activeMainMissionRef.current = activeMainMission;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   const pendingEncounterRef = useRef(pendingEncounter);
   pendingEncounterRef.current = pendingEncounter;
   const vnNodesRef = useRef(vnNodes);
@@ -740,12 +716,9 @@ export default function App() {
     chancePct: number;
   } | null>(null);
   const pendingMiningAfterEventRef = useRef<MiningSession | null>(null);
-<<<<<<< HEAD
   const pendingMainMissionAfterEventRef = useRef<{ storyKey: string; factionId: string } | null>(null);
   const handleOpenMainMissionRef = useRef<(storyKey: string, factionId: string) => void>(() => {});
   const autoOpenedMainMissionIdsRef = useRef<Set<string>>(new Set());
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
   const triggerNarrativeEvent = useCallback(
     (
@@ -765,10 +738,7 @@ export default function App() {
         !cur ||
         !sys ||
         activeNarrativeEventRef.current ||
-<<<<<<< HEAD
         activeMainMissionRef.current ||
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         pendingEncounterRef.current ||
         vnNodesRef.current ||
         warpTransitionRef.current ||
@@ -864,7 +834,6 @@ export default function App() {
         setHullDestroyedModal(true);
         pendingSurfaceEventPlanetRef.current = null;
         pendingMiningAfterEventRef.current = null;
-<<<<<<< HEAD
         pendingMainMissionAfterEventRef.current = null;
         return;
       }
@@ -878,11 +847,6 @@ export default function App() {
       }, 180);
       return;
     }
-=======
-        return;
-      }
-    }
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     if (closing?.isExplorationConclusion && pendingSurfaceEventPlanetRef.current) {
       const followUp = pendingSurfaceEventPlanetRef.current;
       pendingSurfaceEventPlanetRef.current = null;
@@ -952,7 +916,6 @@ export default function App() {
     );
   }, [activeNarrativeEvent, handleCloseNarrativeEvent]);
 
-<<<<<<< HEAD
   const handleAcceptMainMission = useCallback(
     (storyKey: string, _factionId: string) => {
       const cur = campaignRef.current;
@@ -1297,8 +1260,6 @@ export default function App() {
     }
   }, [activeMainMission, notify]);
 
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   const spawnRandomEncounter = useCallback(
     (
       sysSummary: StarSystemSummary,
@@ -1666,7 +1627,6 @@ export default function App() {
               : existingOv.evolvedNote,
           },
         };
-<<<<<<< HEAD
         next.missions = next.missions.map((m) => {
           if (m.status !== 'aceita') return m;
           if (
@@ -1685,15 +1645,6 @@ export default function App() {
           }
           return m;
         });
-=======
-        next.missions = next.missions.map((m) =>
-          m.status === 'aceita' &&
-          m.type === 'contato_nivel2' &&
-          (m.targetPlanetId === pId || m.targetSystemId === next.currentSystemId)
-            ? { ...m, contactCompleted: true }
-            : m
-        );
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       }
 
       if (isOpeningNode) {
@@ -1729,7 +1680,6 @@ export default function App() {
       setVnIndex(vnIndex + 1);
       return;
     }
-<<<<<<< HEAD
     const contactPlanetId = currentNode?.id.startsWith('contact_') ? currentNode.id.replace('contact_', '') : null;
     const contactMain = contactPlanetId
       ? campaignRef.current?.missions.find(
@@ -1745,11 +1695,6 @@ export default function App() {
       setShowNarratedTutorialPrompt(true);
     } else if (contactMain) {
       openMainMissionForMission(contactMain);
-=======
-    setVnNodes(null);
-    if (isFinalOpeningStep) {
-      setShowNarratedTutorialPrompt(true);
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     }
   };
 
@@ -1920,20 +1865,15 @@ export default function App() {
                   }
                 } else if (orbLevel >= 3 && !mine.surface) {
                   const lic = getSystemExtractionLicenseStatus(sys, orbLevel, c);
-<<<<<<< HEAD
                   const orbFacId = getPlanetControllingFaction(planet, c) ?? sys.controllingFactionId;
                   const isHostileOrb = Boolean(
                     orbFacId && ((c.factionRenown[orbFacId] ?? 0) <= -30 || isAtWarWithPlayer(c, orbFacId))
                   );
                   if ((!lic.licensed || isHostileOrb) && Math.random() < 0.18) {
-=======
-                  if (!lic.licensed && Math.random() < 0.18) {
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                     const cond = evaluatePlanetConditionRisk(
                       planetForRisk(planet, c),
                       getCrewSuitIds(c),
                       bon.explorerBonus,
-<<<<<<< HEAD
                       bon.hazardResistBonus,
                       {
                         unlicensedLocalGarrison: Boolean(orbFacId && !lic.licensed && !isHostileOrb),
@@ -1953,20 +1893,10 @@ export default function App() {
                   const isHostileOrb = Boolean(
                     orbLevel >= 3 && orbFacId && ((c.factionRenown[orbFacId] ?? 0) <= -30 || isAtWarWithPlayer(c, orbFacId))
                   );
-=======
-                      bon.hazardResistBonus
-                    );
-                    atmosphericRiskDamage = Math.round((8 + orbLevel * 2) * cond.damageMult);
-                    atmosphericRiskRenownPenalty = -3;
-                    atmosphericRiskFactionId = getPlanetControllingFaction(planet, c) ?? sys.controllingFactionId;
-                  }
-                } else if (mine.surface && orbLevel >= 2 && Math.random() < 0.08) {
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                   const cond = evaluatePlanetConditionRisk(
                     planetForRisk(planet, c),
                     getCrewSuitIds(c),
                     bon.explorerBonus,
-<<<<<<< HEAD
                     bon.hazardResistBonus,
                     {
                       unlicensedLocalGarrison: orbLevel >= 3 && Boolean(orbFacId && !lic.licensed && !isHostileOrb),
@@ -1978,11 +1908,6 @@ export default function App() {
                       ? 0
                       : Math.max(1, Math.round((6 + orbLevel) * cond.damageMult));
                   surfaceCrewDamage = envTick + (orbLevel === 2 ? 4 : 0);
-=======
-                    bon.hazardResistBonus
-                  );
-                  surfaceCrewDamage = Math.round((6 + orbLevel) * cond.damageMult);
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                   if (orbLevel === 2) atmosphericRevealPlanetId = planet.id;
                 }
               }
@@ -2096,7 +2021,6 @@ export default function App() {
       }
 
       // 4. Apply state deltas (Time, Galactic Cycle, Supplies outside orbit, Regen, Mining Cargo)
-<<<<<<< HEAD
       const minedMainMission =
         minedUnits > 0 && mine
           ? c.missions.find(
@@ -2108,8 +2032,6 @@ export default function App() {
                 m.targetPlanetId === mine.planetId
             )
           : undefined;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       if (minedUnits > 0) {
         setDepletedDeposits((prev) => {
           const planet = sys.planets.find((p) => p.id === mine!.planetId);
@@ -2117,13 +2039,10 @@ export default function App() {
           const cur = prev[minedDepositId] ?? dep?.remaining ?? 0;
           return { ...prev, [minedDepositId]: Math.max(0, cur - minedUnits) };
         });
-<<<<<<< HEAD
         if (minedMainMission) {
           setMining(null);
           openMainMissionForMission(minedMainMission, c);
         }
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       }
 
       if (atmosphericRiskDamage > 0) {
@@ -2264,7 +2183,6 @@ export default function App() {
           prev.eventCrewBuffUntilSec && prev.gameTimeSeconds + dt >= prev.eventCrewBuffUntilSec
         );
 
-<<<<<<< HEAD
         const nextMissionsTick =
           minedUnits > 0 && mine
             ? prev.missions.map((m) =>
@@ -2278,8 +2196,6 @@ export default function App() {
               )
             : prev.missions;
 
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         const baseUpdated: PlayerCampaignState = {
           ...prev,
           gameTimeSeconds: prev.gameTimeSeconds + dt,
@@ -2289,10 +2205,7 @@ export default function App() {
           crewHealth: nextCrewHealth,
           cargo: nextCargo,
           ships: nextShips,
-<<<<<<< HEAD
           missions: nextMissionsTick,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
           planetOverrides: nextPlanetOverrides,
           factionRenown: nextRenown,
           eventCooldownSec: nextEventCooldown,
@@ -2761,7 +2674,6 @@ export default function App() {
     const firstScan = !campaign.scannedPlanetIds.includes(planet.id);
     const rankNow = getPlayerFactionRank(campaign);
     const scanBounty = firstScan ? rankNow.current.scanBountyCredits : 0;
-<<<<<<< HEAD
     const completedMain = campaign.missions.find(
       (m) =>
         m.status === 'aceita' &&
@@ -2770,8 +2682,6 @@ export default function App() {
         !m.mainMissionActionDone &&
         m.targetPlanetId === planet.id
     );
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
     soundEngine.playScan();
     setCampaign((prev) => {
@@ -2784,7 +2694,6 @@ export default function App() {
       const facSet = new Set(prev.knownFactionIds);
       if (planet.factionId) facSet.add(planet.factionId);
 
-<<<<<<< HEAD
       const nextMissions = prev.missions.map((m) => {
         if (m.status !== 'aceita') return m;
         if (m.type === 'escanear_planeta' && m.targetPlanetId === planet.id) {
@@ -2800,13 +2709,6 @@ export default function App() {
         }
         return m;
       });
-=======
-      const nextMissions = prev.missions.map((m) =>
-        m.status === 'aceita' && m.type === 'escanear_planeta' && m.targetPlanetId === planet.id
-          ? { ...m, planetScanned: true }
-          : m
-      );
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
       return {
         ...prev,
@@ -2831,12 +2733,9 @@ export default function App() {
         ? `Escaneamento de ${planet.name} concluído! +${scanBounty} créditos de recompensa orbital.`
         : `Escaneamento de ${planet.name} concluído!`
     );
-<<<<<<< HEAD
     if (completedMain) {
       openMainMissionForMission(completedMain, campaign);
     }
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   };
 
   const applyShipDamageState = (
@@ -2868,11 +2767,7 @@ export default function App() {
   };
 
   const handleDescendPlanet = (planet: PlanetData) => {
-<<<<<<< HEAD
     if (!campaign || !bonuses || !activeShip || !shipStats || !currentSystem) return;
-=======
-    if (!campaign || !bonuses || !activeShip || !shipStats) return;
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     if (getPlanetCurrentLevel(planet, campaign) === -1) {
       notify('Este mundo queimou. Não há chão seguro para descer.');
       return;
@@ -2885,7 +2780,6 @@ export default function App() {
     const crewSuitIds = getCrewSuitIds(campaign);
     const suitStats = getSuitGearEffectiveStats(crewSuitIds, bonuses.activeTechCategory);
     const gearPower = suitStats.combatPower + suitStats.explorationBonus;
-<<<<<<< HEAD
     const lic = getSystemExtractionLicenseStatus(currentSystem, actualLevel, campaign);
     const ctrlFacId = getPlanetControllingFaction(planet, campaign) ?? currentSystem.controllingFactionId;
     const isHostileOrWar = Boolean(
@@ -2893,21 +2787,15 @@ export default function App() {
         ctrlFacId &&
         ((campaign.factionRenown[ctrlFacId] ?? 0) <= -30 || isAtWarWithPlayer(campaign, ctrlFacId))
     );
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     const riskInfo = evaluatePlanetConditionRisk(
       planetForRisk(planet, campaign),
       crewSuitIds,
       bonuses.explorerBonus,
-<<<<<<< HEAD
       bonuses.hazardResistBonus,
       {
         unlicensedLocalGarrison: actualLevel >= 3 && Boolean(ctrlFacId) && !lic.licensed && !isHostileOrWar,
         hostileMilitaryGarrison: isHostileOrWar,
       }
-=======
-      bonuses.hazardResistBonus
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     );
 
     const explorerSkill =
@@ -2926,7 +2814,6 @@ export default function App() {
       newCreatureId = unscannedCreatures[0];
     }
 
-<<<<<<< HEAD
     // 2. Mesmos riscos de entrada em solo da extração de recursos (grau de risco do planeta, mitigação % dos trajes, nível e licença/guarnição)
     let revealedExistence = false;
     let renownPenalty = 0;
@@ -2975,17 +2862,6 @@ export default function App() {
     }
 
     const rawDamage = envDamage + enforcementDamage;
-=======
-    // 2. Medium risk of damage amplified by planet condition across all levels
-    const dmgChancePct = Math.max(15, Math.min(86, 38 + riskInfo.riskBonusPct));
-    const tookDamage = Math.random() * 100 < dmgChancePct;
-    const rawDamage = tookDamage
-      ? Math.max(1, Math.round((12 + Math.random() * 12) * riskInfo.damageMult * (bonuses.hazardDamageMult ?? 1)))
-      : 0;
-
-    // 3. Level 2 medium risk of revealing existence
-    const revealedExistence = actualLevel === 2 && Math.random() < 0.42;
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
     // 4. Fatal explorer failure only on severe uncovered hazards
     const fatalFailure = Boolean(activeExplorer && riskInfo.uncoveredThreats >= 2 && roll > successScore + 28);
@@ -3163,12 +3039,9 @@ export default function App() {
         `-${rawDamage} de saúde da tripulação por exposição a ${riskInfo.conditionLabel}`
       );
     }
-<<<<<<< HEAD
     if (renownPenalty !== 0) {
       appliedConsequences.push(`${renownPenalty} reputação (descida sem licença)`);
     }
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     if (appliedConsequences.length === 0) {
       appliedConsequences.push('Nenhum recurso, item ou crédito extra recuperado nesta descida');
     }
@@ -3220,10 +3093,7 @@ export default function App() {
       if (logSummaryParts.length === 0) logSummaryParts.push(`Exploração de ${planet.name} sem achados materiais`);
     }
     if (rawDamage > 0) logSummaryParts.push(`-${rawDamage} saúde (${riskInfo.conditionLabel})`);
-<<<<<<< HEAD
     if (renownPenalty !== 0) logSummaryParts.push(`${renownPenalty} reputação (sem licença)`);
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
     const logMsg = `${planet.name}: ${logSummaryParts.join(' · ')}.`;
 
@@ -3277,7 +3147,6 @@ export default function App() {
         ) {
           return { ...m, contactCompleted: true };
         }
-<<<<<<< HEAD
         if (
           m.type === 'missao_principal' &&
           m.mainMissionAction === 'expedicao' &&
@@ -3286,8 +3155,6 @@ export default function App() {
         ) {
           return { ...m, mainMissionActionDone: true };
         }
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         return m;
       });
 
@@ -3309,7 +3176,6 @@ export default function App() {
       };
 
       const xpApplied = grantCharacterXp(prev.character, exploreXp);
-<<<<<<< HEAD
       const nextRenown =
         renownPenalty !== 0 && ctrlFacId
           ? {
@@ -3317,8 +3183,6 @@ export default function App() {
               [ctrlFacId]: (prev.factionRenown[ctrlFacId] ?? 0) + renownPenalty,
             }
           : prev.factionRenown;
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
       return {
         ...prev,
@@ -3330,10 +3194,7 @@ export default function App() {
         scannedCreatureIds: nextScannedCreatures,
         missions: nextMissions,
         planetOverrides: nextPlanetOverrides,
-<<<<<<< HEAD
         factionRenown: nextRenown,
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
         logbook: [
           ...prev.logbook,
           makeLog(fatalFailure ? 'tripulacao' : 'exploracao', logMsg, prev.gameTimeSeconds),
@@ -3341,7 +3202,6 @@ export default function App() {
       };
     });
 
-<<<<<<< HEAD
     const descendMainMission = campaign.missions.find(
       (m) =>
         m.status === 'aceita' &&
@@ -3351,13 +3211,10 @@ export default function App() {
         m.targetPlanetId === planet.id
     );
 
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     const controllingFactionId = getPlanetControllingFaction(planet, campaign);
     const factionObj = controllingFactionId ? FACTIONS_BY_ID[controllingFactionId] : undefined;
     const speciesObj = planet.speciesId ? SPECIES_BY_ID[planet.speciesId] : undefined;
 
-<<<<<<< HEAD
     if (descendMainMission?.mainMissionStoryKey) {
       pendingMainMissionAfterEventRef.current = {
         storyKey: descendMainMission.mainMissionStoryKey,
@@ -3371,13 +3228,6 @@ export default function App() {
           ? { planet, triggerKey: 'ESCANEANDO_RUINAS', chancePct: 37.5 }
           : { planet, triggerKey: 'EXPLORANDO_SUPERFICIE', chancePct: 27.5 };
     }
-=======
-    pendingSurfaceEventPlanetRef.current = fatalFailure
-      ? null
-      : resolvedAnomaly
-        ? { planet, triggerKey: 'ESCANEANDO_RUINAS', chancePct: 37.5 }
-        : { planet, triggerKey: 'EXPLORANDO_SUPERFICIE', chancePct: 27.5 };
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     setMining(null);
     setActiveNarrativeEvent({
       eventId: 0,
@@ -3453,19 +3303,11 @@ export default function App() {
     if (!res) return;
 
     const combinedExtractorIds = [...activeShip.extractorIds, ...getCrewManualExtractorIds(campaign)];
-<<<<<<< HEAD
     const shipMatchingExtractors = activeShip.extractorIds
       .map((id) => EXTRACTORS_BY_ID[id])
       .filter((ex) => ex && ex.extractionClass === res.extractionClass && ex.extractorScope === 'nave');
     if (shipMatchingExtractors.length === 0) {
       notify(`Instale um extrator de nave compatível para extrair ${res.name} (extratores manuais apenas potencializam).`);
-=======
-    const matchingExtractors = combinedExtractorIds
-      .map((id) => EXTRACTORS_BY_ID[id])
-      .filter((ex) => ex && ex.extractionClass === res.extractionClass);
-    if (matchingExtractors.length === 0) {
-      notify('Você precisa da ferramenta certa (na nave ou na tripulação) para esse recurso.');
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       return;
     }
 
@@ -3482,7 +3324,6 @@ export default function App() {
       bonuses.minerRateMult,
       res.factionStyle
     );
-<<<<<<< HEAD
     if (totalRate <= 0) {
       notify(`Taxa de extração insuficiente para ${res.name}. Verifique os extratores da nave.`);
       return;
@@ -3495,14 +3336,10 @@ export default function App() {
         ctrlFacId &&
         ((campaign.factionRenown[ctrlFacId] ?? 0) <= -30 || isAtWarWithPlayer(campaign, ctrlFacId))
     );
-=======
-    const actualLevel = getPlanetCurrentLevel(planet, campaign);
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     const riskInfo = evaluatePlanetConditionRisk(
       planetForRisk(planet, campaign),
       getCrewSuitIds(campaign),
       bonuses.explorerBonus,
-<<<<<<< HEAD
       bonuses.hazardResistBonus,
       {
         unlicensedLocalGarrison: actualLevel >= 3 && Boolean(ctrlFacId) && !lic.licensed && !isHostileOrWar,
@@ -3510,21 +3347,11 @@ export default function App() {
       }
     );
 
-=======
-      bonuses.hazardResistBonus
-    );
-    const lic = getSystemExtractionLicenseStatus(currentSystem, actualLevel, campaign);
-    const ctrlFacId = getPlanetControllingFaction(planet, campaign) ?? currentSystem.controllingFactionId;
-
-    let dmgChancePct = 44 + riskInfo.riskBonusPct;
-    let baseDmg = 18 + Math.random() * 12;
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     let revealExistence = false;
     let renownPenalty = 0;
 
     if (actualLevel === 2) {
       revealExistence = Math.random() < 0.72;
-<<<<<<< HEAD
     } else if (actualLevel >= 3 && !lic.licensed) {
       renownPenalty = -8;
     }
@@ -3567,25 +3394,6 @@ export default function App() {
     }
 
     const rawDamage = envDamage + enforcementDamage;
-=======
-      dmgChancePct = 66 + riskInfo.riskBonusPct;
-      baseDmg = 22 + Math.random() * 14;
-    } else if (actualLevel >= 3) {
-      if (!lic.licensed) {
-        dmgChancePct = 74 + riskInfo.riskBonusPct;
-        baseDmg = 26 + Math.random() * 16;
-        renownPenalty = -8;
-      } else {
-        dmgChancePct = 18 + Math.max(0, riskInfo.riskBonusPct * 0.6);
-        baseDmg = 10 + Math.random() * 8;
-      }
-    }
-
-    const tookDamage = Math.random() * 100 < Math.max(10, Math.min(95, dmgChancePct));
-    const rawDamage = tookDamage
-      ? Math.max(1, Math.round(baseDmg * riskInfo.damageMult * (bonuses.hazardDamageMult ?? 1)))
-      : 0;
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
 
     triggerLandingPulse(planet.id);
     soundEngine.playMiningPulse();
@@ -3658,7 +3466,6 @@ export default function App() {
 
   const handleRevealExistence = (planet: PlanetData) => {
     if (!campaign) return;
-<<<<<<< HEAD
     const revealMain = campaign.missions.find(
       (m) =>
         m.status === 'aceita' &&
@@ -3667,13 +3474,10 @@ export default function App() {
         !m.mainMissionActionDone &&
         m.targetPlanetId === planet.id
     );
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     soundEngine.playScan();
     setCampaign((prev) => {
       if (!prev) return prev;
       const prevOv = prev.planetOverrides[planet.id] ?? {};
-<<<<<<< HEAD
       const nextMissions = prev.missions.map((m) => {
         if (m.status !== 'aceita') return m;
         if (
@@ -3692,15 +3496,6 @@ export default function App() {
         }
         return m;
       });
-=======
-      const nextMissions = prev.missions.map((m) =>
-        m.status === 'aceita' &&
-        m.type === 'contato_nivel2' &&
-        (m.targetPlanetId === planet.id || m.targetSystemId === prev.currentSystemId)
-          ? { ...m, contactCompleted: true }
-          : m
-      );
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       const msg = `Existência revelada em ${planet.name}! Civilização evoluiu para Nível 3 (baixa tecnologia).`;
       notify(msg);
       return {
@@ -3718,12 +3513,9 @@ export default function App() {
         logbook: [...prev.logbook, makeLog('diplomacia', msg, prev.gameTimeSeconds)],
       };
     });
-<<<<<<< HEAD
     if (revealMain) {
       openMainMissionForMission(revealMain, campaign);
     }
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
   };
 
   const handleBombardPlanet = (planet: PlanetData) => {
@@ -4697,7 +4489,6 @@ export default function App() {
         }
         nextScanned = Array.from(scannedSet);
         nextKnownFactions = Array.from(facSet);
-<<<<<<< HEAD
         nextMissions = prev.missions.map((m) => {
           if (m.status !== 'aceita' || !m.targetPlanetId || !targetIds.has(m.targetPlanetId)) return m;
           if (m.type === 'escanear_planeta') return { ...m, planetScanned: true };
@@ -4710,13 +4501,6 @@ export default function App() {
           }
           return m;
         });
-=======
-        nextMissions = prev.missions.map((m) =>
-          m.status === 'aceita' && m.type === 'escanear_planeta' && m.targetPlanetId && targetIds.has(m.targetPlanetId)
-            ? { ...m, planetScanned: true }
-            : m
-        );
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       } else if (def.kind === 'especial_raca') {
         const fx = def.combatEffect;
         const cmp = def.campaignEffect;
@@ -4791,7 +4575,6 @@ export default function App() {
       };
     });
 
-<<<<<<< HEAD
     if (def.kind === 'sonda' && probeTargets.length > 0) {
       const targetIdSet = new Set(probeTargets.map((p) => p.id));
       const probeMain = campaign.missions.find(
@@ -4808,8 +4591,6 @@ export default function App() {
       }
     }
 
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     if (def.combatEffect?.damageAllEnemies) {
       damageItemCooldownRef.current = 10;
       setDamageItemCooldownSec(10);
@@ -5537,13 +5318,9 @@ export default function App() {
   // Missions & Diplomacy
   const handleAcceptMission = (mission: Mission) => {
     if (!campaign) return;
-<<<<<<< HEAD
     const acceptedCount = campaign.missions.filter(
       (m) => m.status === 'aceita' && m.type !== 'missao_principal'
     ).length;
-=======
-    const acceptedCount = campaign.missions.filter((m) => m.status === 'aceita').length;
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     if (acceptedCount >= 5) return;
     soundEngine.playClick();
     setCampaign((prev) =>
@@ -5559,13 +5336,10 @@ export default function App() {
 
   const handleCompleteMission = (mission: Mission) => {
     if (!campaign || !bonuses) return;
-<<<<<<< HEAD
     if (mission.type === 'missao_principal' && mission.mainMissionStoryKey) {
       handleOpenMainMission(mission.mainMissionStoryKey, mission.issuerFactionId);
       return;
     }
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
     const check = checkMissionReadyInLocation(mission, campaign);
     if (!check.ready) {
       notify(check.reason);
@@ -6262,15 +6036,9 @@ export default function App() {
         >
           {/* Top Zone of Left 3D Area: Floating Top-Left Column (Map + Speed, Missions button, Accepted Missions, Planets) & Center Alerts */}
           <div className="flex h-full min-h-0 items-start justify-between gap-3">
-<<<<<<< HEAD
             {/* Floating Left Column below header (h-full so Informações do Sistema stays pinned at bottom-left) */}
             <div className="pointer-events-auto shrink-0 flex flex-col items-start gap-2 w-[236px] sm:w-[248px] h-full min-h-0">
               <div className="flex items-center gap-1.5 w-full shrink-0">
-=======
-            {/* Floating Top-Left Stack below header */}
-            <div className="pointer-events-auto shrink-0 flex flex-col items-start gap-2 w-[236px] sm:w-[248px] max-h-full">
-              <div className="flex items-center gap-1.5 w-full">
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                 <button
                   type="button"
                   data-tutorial-id="hud-btn-map"
@@ -6296,17 +6064,12 @@ export default function App() {
                 </button>
               </div>
 
-<<<<<<< HEAD
               {/* Scrollable Middle Stack: Accepted Missions & Planetas (with Fenômenos inside) */}
-=======
-              {/* Left Panel directly below Mapa Galáctico: Accepted Missions on top, Planets & Phenomena below */}
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
               <div data-tutorial-scroll="left-hud" className="w-full min-h-0 flex-1 overflow-y-auto flex flex-col gap-2 pr-0.5">
                 <MissionCornerHud
                   campaign={campaign}
                   minimized={!missionsHudOpen}
                   onToggleMinimize={() => setMissionsHudOpen((v) => !v)}
-<<<<<<< HEAD
                   onOpenMission={(m) => {
                     soundEngine.playClick();
                     setMissionTabSync({
@@ -6318,17 +6081,12 @@ export default function App() {
                   onOpenMainMissionPanel={() => {
                     soundEngine.playClick();
                     setMissionTabSync({ seq: Date.now(), tab: 'principal' });
-=======
-                  onOpenMission={() => {
-                    soundEngine.playClick();
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                     setDrawer({ kind: 'missions' });
                   }}
                   onOpenMissionsPanel={() => {
                     soundEngine.playClick();
                     setDrawer((d) => (d.kind === 'missions' ? { kind: 'none' } : { kind: 'missions' }));
                   }}
-<<<<<<< HEAD
                   onAcceptMainMission={handleAcceptMainMission}
                   onOpenMainMission={handleOpenMainMission}
                 />
@@ -6343,31 +6101,16 @@ export default function App() {
                       <div className="text-xs font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5 truncate">
                         <Globe2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                         <span className="truncate">Planetas ({currentSystem.planets.length})</span>
-=======
-                />
-
-                {currentSystem.planets.length > 0 && (
-                  planetsHudOpen ? (
-                  <div data-tutorial-id="left-planets-list" className="space-y-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider truncate">
-                        Planetas
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                       </div>
                       <button
                         type="button"
                         onClick={() => setPlanetsHudOpen(false)}
-<<<<<<< HEAD
                         className="p-0.5 rounded-md text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer shrink-0"
-=======
-                        className="p-0.5 rounded-md bg-[#090e1a]/90 border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                         title="Minimizar planetas do sistema"
                       >
                         <ChevronDown className="w-3.5 h-3.5" />
                       </button>
                     </div>
-<<<<<<< HEAD
 
                     <div className="p-2 space-y-2">
                       {currentSystem.planets.length > 0 && (
@@ -6452,60 +6195,12 @@ export default function App() {
                           </div>
                         </div>
                       )}
-=======
-                    <div className="flex flex-col gap-1">
-                      {currentSystem.planets.map((p) => {
-                        const isOrb = campaign.orbitingPlanetId === p.id;
-                        const isSel = drawer.kind === 'planet' && drawer.planetId === p.id;
-                        const isScanned = campaign.scannedPlanetIds.includes(p.id);
-                        const lv = getPlanetCurrentLevel(p, campaign);
-                        const lvStyle = getLevelStyle(lv, 'planet');
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            data-tutorial-id={p.id === tutorialDemoPlanetId ? 'left-planet-demo' : undefined}
-                            onClick={() => {
-                              soundEngine.playClick();
-                              setDrawer({ kind: 'planet', planetId: p.id });
-                            }}
-                            className={`text-left px-2 py-1 rounded-lg border text-[11px] flex items-center justify-between gap-1 cursor-pointer transition-colors ${
-                              isSel
-                                ? 'bg-slate-800/95 border-cyan-400 text-white'
-                                : 'bg-[#090e1a]/88 border-slate-800/90 text-slate-200 hover:border-slate-600'
-                            }`}
-                          >
-                            <span className="truncate">
-                              <span className="font-mono-tabular text-slate-400 mr-1">{p.index + 1}.</span>
-                              {p.name}
-                            </span>
-                            <span className="flex items-center gap-0.5 shrink-0 font-mono-tabular text-[9px]">
-                              {isOrb && (
-                                <span className="px-1 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">
-                                  Órbita
-                                </span>
-                              )}
-                              {isScanned ? (
-                                <span className={`px-1 py-0.5 rounded border font-semibold ${lvStyle.badge}`}>
-                                  {lv}
-                                </span>
-                              ) : !isOrb ? (
-                                <span className="px-1 py-0.5 rounded border bg-slate-900 border-slate-700 text-amber-300 font-semibold">
-                                  ?
-                                </span>
-                              ) : null}
-                            </span>
-                          </button>
-                        );
-                      })}
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                     </div>
                   </div>
                   ) : (
                   <button
                     type="button"
                     onClick={() => setPlanetsHudOpen(true)}
-<<<<<<< HEAD
                     className="w-full px-2.5 py-2 rounded-lg border border-slate-700/90 bg-[#090e1a]/92 text-xs font-bold text-cyan-300 flex items-center justify-between gap-1.5 cursor-pointer shadow-lg"
                     title="Mostrar planetas e fenômenos do sistema"
                   >
@@ -6550,79 +6245,6 @@ export default function App() {
                     }`}
                   >
                     Tecnologia nível {currentSystem.techLevel}
-=======
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-700/90 bg-[#090e1a]/92 text-[11px] font-semibold text-slate-200 flex items-center justify-between gap-1 cursor-pointer"
-                    title="Mostrar planetas do sistema"
-                  >
-                    <span className="truncate">Planetas ({currentSystem.planets.length})</span>
-                    <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  </button>
-                  )
-                )}
-
-                {currentSystem.phenomena.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">
-                      Fenômenos
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      {currentSystem.phenomena.map((ph) => {
-                        const isSel = drawer.kind === 'phenomenon' && drawer.phenomenonId === ph.id;
-                        return (
-                          <button
-                            key={ph.id}
-                            type="button"
-                            onClick={() => {
-                              soundEngine.playClick();
-                              setDrawer({ kind: 'phenomenon', phenomenonId: ph.id });
-                            }}
-                            className={`text-left px-2 py-1 rounded-lg border text-[11px] flex items-center justify-between gap-1 cursor-pointer ${
-                              isSel
-                                ? 'bg-slate-800/95 border-amber-400 text-white'
-                                : 'bg-[#090e1a]/88 border-slate-800/90 text-amber-200 hover:border-amber-500/60'
-                            }`}
-                          >
-                            <span className="truncate">{ph.name}</span>
-                            <span className="font-mono-tabular text-[9px] text-slate-400 shrink-0">
-                              T{ph.minTechTier}+
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Informações do Sistema (abaixo dos fenômenos) */}
-                <div className="rounded-xl border border-slate-800/90 bg-[#090e1a]/92 px-3 py-2.5 space-y-2 shadow-lg">
-                  <div className="text-[11px] font-semibold text-cyan-400 uppercase tracking-wider">
-                    Informações do Sistema
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <div className="text-[15px] font-bold text-white leading-snug">
-                      {currentSystem.name}
-                    </div>
-                    <div
-                      className="text-[13px] font-semibold leading-snug"
-                      style={{ color: systemOwner?.color ?? '#94a3b8' }}
-                    >
-                      {systemOwner ? systemOwner.name : 'Espaço Selvagem'}
-                    </div>
-                    <div
-                      className={`px-2 py-1 rounded-lg border text-[13px] font-semibold font-mono-tabular ${
-                        getLevelStyle(currentSystem.conflictLevel, 'conflict').badge
-                      }`}
-                    >
-                      Tensão nível {currentSystem.conflictLevel} de 5
-                    </div>
-                    <div
-                      className={`px-2 py-1 rounded-lg border text-[13px] font-semibold font-mono-tabular ${
-                        getLevelStyle(currentSystem.techLevel, 'tech').badge
-                      }`}
-                    >
-                      Tecnologia nível {currentSystem.techLevel}
-                    </div>
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                   </div>
                 </div>
               </div>
@@ -6813,7 +6435,6 @@ export default function App() {
                         };
                       });
                     } else if (triggerKey === 'CONVERSANDO_NPC') {
-<<<<<<< HEAD
                       const npcMain = campaign.missions.find(
                         (m) =>
                           m.status === 'aceita' &&
@@ -6835,8 +6456,6 @@ export default function App() {
                         openMainMissionForMission(npcMain, campaign);
                         return;
                       }
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                       const prevOv = campaign.planetOverrides[targetPlanet.id] ?? {};
                       const waitSec = Math.ceil((prevOv.lastNpcTalkAt ?? -9999) + 60 - campaign.gameTimeSeconds);
                       if (waitSec > 0) {
@@ -6950,13 +6569,10 @@ export default function App() {
                   onCompleteMission={handleCompleteMission}
                   onAbandonMission={handleAbandonMission}
                   onFormAlliance={handleFormAlliance}
-<<<<<<< HEAD
                   onAcceptMainMission={handleAcceptMainMission}
                   onOpenMainMission={handleOpenMainMission}
                   onReviewMainMission={handleReviewMainMission}
                   missionTabSync={missionTabSync}
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
                   onOpenTutorial={() => {
                     soundEngine.playClick();
                     setShowTutorial(true);
@@ -7335,7 +6951,6 @@ export default function App() {
         />
       )}
 
-<<<<<<< HEAD
       {/* MAIN MISSION CAMPAIGN MODAL ("Missão Principal", sem imagem) */}
       {activeMainMission && (
         <MainMissionModal
@@ -7346,8 +6961,6 @@ export default function App() {
         />
       )}
 
-=======
->>>>>>> 9f181925684c80924e2d75a139e8fb57386fc264
       {/* VISUAL NOVEL OVERLAY (Opening & Level-2 Contact) */}
       {vnNodes && vnNodes[vnIndex] && (
         <VisualNovelOverlay
