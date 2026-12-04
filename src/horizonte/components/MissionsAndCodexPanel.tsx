@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -62,21 +62,26 @@ import {
   UTILITY_MODULES,
   WEAPONS,
 } from '../data/items';
-import { DAMAGE_TYPE_LABELS, EXTRACTION_CLASS_LABELS, formatJumpRange, getActiveTechCategory, RARITY_STYLES, TECH_CATEGORY_META } from '../utils/formatting';
+import {
+  getActiveTechCategory,
+  getCanonicalItemMeta,
+  RARITY_STYLES,
+  TECH_CATEGORY_META,
+} from '../utils/formatting';
 import { CreatureCard } from './CreatureCard';
 import { CodexDossier, type CodexDetail, type CodexItemCategory } from './CodexDossier';
-import { TechCategoryBadge } from './TechCategoryBadge';
+import { RarityBadge, TechCategoryBadge } from './TechCategoryBadge';
 import {
-  factionMilitaryPower,
+  buildAllFactionsCrisisIndex,
+  buildAllFactionsMilitaryPower,
   getCrisisEffects,
   getEffectiveSystemSummary,
-  getFactionCrisisIndex,
   normalizeFactionAlliances,
 } from '../engine/galacticWar';
 import { conflictInflationMultiplier } from '../engine/market';
 import { generateSolarSystem, getSystemSummaryById } from '../data/universe';
 import { ALL_NARRATIVE_EVENTS, NARRATIVE_EVENTS_BY_ID } from '../engine/narrativeEventsEngine';
-import { EquipmentSprite, ResourceSprite } from './SpriteArt';
+import { EquipmentSprite, FactionFlag, HullSprite, ResourceSprite } from './SpriteArt';
 import { SPECIAL_ABILITIES } from '../data/originPerks';
 import {
   getMainMissionCampaignForFaction,
@@ -419,6 +424,9 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
       .filter((ev): ev is NonNullable<typeof ev> => Boolean(ev));
   }, [campaign.completedEventIds]);
 
+  const onFormAllianceRef = useRef(onFormAlliance);
+  onFormAllianceRef.current = onFormAlliance;
+
   const scannedCountByPlanetType = useMemo(() => {
     const counts: Record<string, number> = {};
     const bySystem = new Map<string, string[]>();
@@ -433,7 +441,10 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
     for (const [sysId, planetIds] of bySystem.entries()) {
       const rawSys = getSystemSummaryById(sysId);
       if (!rawSys) continue;
-      const effSys = getEffectiveSystemSummary(rawSys, campaign);
+      const effSys = getEffectiveSystemSummary(rawSys, {
+        systemOwnerOverrides: campaign.systemOwnerOverrides,
+        galacticFederationActive: campaign.galacticFederationActive,
+      });
       const fullSys = generateSolarSystem(effSys);
       for (const pid of planetIds) {
         const pl = fullSys.planets.find((p) => p.id === pid);
@@ -443,7 +454,12 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
       }
     }
     return counts;
-  }, [campaign]);
+  }, [
+    campaign.scannedPlanetIds,
+    campaign.systemOwnerOverrides,
+    campaign.planetOverrides,
+    campaign.galacticFederationActive,
+  ]);
 
   const activeShip =
     campaign.ships.find((s) => s.uid === campaign.activeShipUid) ?? campaign.ships[0];
@@ -452,11 +468,36 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
 
   const powerByFaction = useMemo(() => {
     const map: Record<string, number> = {};
+    const totals = buildAllFactionsMilitaryPower({
+      systemOwnerOverrides: campaign.systemOwnerOverrides,
+      planetOverrides: campaign.planetOverrides,
+    });
     for (const f of FACTIONS) {
-      map[f.id] = factionMilitaryPower(f.id, campaign);
+      map[f.id] = totals.get(f.id) ?? 0;
     }
     return map;
-  }, [campaign]);
+  }, [campaign.systemOwnerOverrides, campaign.planetOverrides]);
+
+  const crisisByFaction = useMemo(
+    () =>
+      buildAllFactionsCrisisIndex({
+        systemOwnerOverrides: campaign.systemOwnerOverrides,
+        galacticFederationActive: campaign.galacticFederationActive,
+        galacticWars: campaign.galacticWars,
+        factionAlliances: campaign.factionAlliances,
+      }),
+    [
+      campaign.systemOwnerOverrides,
+      campaign.galacticFederationActive,
+      campaign.galacticWars,
+      campaign.factionAlliances,
+    ]
+  );
+
+  const normalizedAlliances = useMemo(
+    () => normalizeFactionAlliances(campaign.factionAlliances),
+    [campaign.factionAlliances]
+  );
 
   const sortedFactions = useMemo(() => {
     return [...FACTIONS].sort((a, b) => {
@@ -471,11 +512,246 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
     });
   }, [pilotedFactionId, campaign.knownFactionIds, powerByFaction]);
 
+  const factionsListContent = useMemo(() => {
+    const homeWars = campaign.activeWars[pilotedFactionId] ?? [];
+    const staticWars = FACTIONS_BY_ID[pilotedFactionId]?.warsWith ?? [];
+    const playerWarAllies = normalizedAlliances[pilotedFactionId] ?? [];
+
+    return sortedFactions.map((fac) => {
+      const isPilotedFaction = fac.id === pilotedFactionId;
+      const known = isPilotedFaction || campaign.knownFactionIds.includes(fac.id);
+      const dist = getFactionDistanceLy(pilotedFactionId, fac.id);
+      const renown = campaign.factionRenown[fac.id] ?? 0;
+      const isAllied = campaign.formalAlliances.includes(fac.id);
+      const atWar =
+        homeWars.includes(fac.id) || staticWars.includes(fac.id) || fac.warsWith.includes(pilotedFactionId);
+      const tier = getRenownTierName(renown, isAllied);
+      const isConservative = isFactionConservative(fac);
+      const sp = SPECIES_BY_ID[fac.speciesId];
+      const canAlly = fac.id !== pilotedFactionId && !isAllied && !atWar && renown > 80;
+      const crisisIdx = crisisByFaction[fac.id] ?? 0;
+      const crisisFx = getCrisisEffects(crisisIdx);
+      const infMult = conflictInflationMultiplier(Math.round(crisisIdx));
+      const crisisPct = Math.min(100, Math.max(0, Math.round((crisisIdx / 5) * 100)));
+      const vassalInfo = campaign.vassals?.[fac.id];
+      const isEliminated = (campaign.eliminatedFactionIds ?? []).includes(fac.id);
+      const warAllies = normalizedAlliances[fac.id] ?? [];
+      const isWarAllyWithPlayer = playerWarAllies.includes(fac.id);
+
+      if (!known) {
+        return (
+          <div
+            key={fac.id}
+            className="bg-slate-950/50 border border-slate-800/60 rounded-lg p-2.5 flex items-center justify-between text-slate-500"
+          >
+            <span>Setor Desconhecido ({dist.toFixed(1)} a.l.)</span>
+            <span>Visite ou escaneie para revelar</span>
+          </div>
+        );
+      }
+
+      return (
+        <div
+          key={fac.id}
+          className={`bg-slate-950/90 border rounded-xl p-3 space-y-2 cursor-pointer ${
+            isEliminated ? 'opacity-65' : ''
+          }`}
+          onClick={() => setDetail({ kind: 'faction', id: fac.id })}
+          style={
+            isPilotedFaction
+              ? {
+                  borderColor: fac.color,
+                  backgroundImage: `linear-gradient(135deg, ${fac.color}22 0%, rgba(2,6,23,0.96) 55%)`,
+                }
+              : { borderColor: 'rgb(30 41 59)' }
+          }
+        >
+          {isPilotedFaction && (
+            <div
+              className="flex items-center justify-between text-xs font-bold px-2 py-1 rounded-lg border"
+              style={{
+                color: fac.color,
+                borderColor: `${fac.color}66`,
+                backgroundColor: `${fac.color}1a`,
+              }}
+            >
+              <span className="flex items-center gap-1">
+                <Flag className="w-3.5 h-3.5" />
+                Nave Pilotada · Sua Facção Ativa
+              </span>
+              <span>Em Destaque</span>
+            </div>
+          )}
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <FactionFlag factionId={fac.id} size={44} />
+              {sp && (
+                <CreatureCard
+                  cardId={`species_${sp.id}`}
+                  kind="species"
+                  name={sp.name}
+                  lifeFormId={sp.lifeFormId}
+                  description={sp.description}
+                  sizeClass="w-11 h-11"
+                  allowAiGeneration={false}
+                />
+              )}
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-semibold text-base" style={{ color: fac.color }}>{fac.name}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded border text-xs font-semibold ${
+                      isConservative
+                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                        : 'bg-sky-500/15 border-sky-500/40 text-sky-300'
+                    }`}
+                  >
+                    {isConservative ? 'Conservadora (Nv 2)' : 'Integradora'}
+                  </span>
+                  {isEliminated && (
+                    <span className="px-1.5 py-0.5 rounded border border-rose-500/45 bg-rose-500/15 text-rose-300 text-xs font-semibold">
+                      Anexada
+                    </span>
+                  )}
+                  {vassalInfo && (
+                    <span className="px-1.5 py-0.5 rounded border border-purple-500/45 bg-purple-500/15 text-purple-200 text-xs font-semibold">
+                      Vassala de {FACTIONS_BY_ID[vassalInfo.overlordFactionId]?.name ?? vassalInfo.overlordFactionId} ({vassalInfo.statute})
+                    </span>
+                  )}
+                  {campaign.galacticFederationActive && !isEliminated && (
+                    <span className="px-1.5 py-0.5 rounded border border-emerald-500/45 bg-emerald-500/15 text-emerald-300 text-xs font-semibold">
+                      Federação Galáctica
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-cyan-300 mt-0.5 flex flex-wrap items-center gap-2">
+                  <span>
+                    {sp?.name} · {fac.axis}
+                  </span>
+                  <TechCategoryBadge category={fac.techStyle} activeCategory={activeTechCategory} compact />
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/15 text-amber-200 font-mono-tabular text-xs font-semibold">
+                    <Zap className="w-3 h-3 text-amber-300" />
+                    Poder {powerByFaction[fac.id] ?? 0}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <span className="font-mono-tabular text-xs text-slate-400 shrink-0">{dist.toFixed(1)} a.l.</span>
+          </div>
+
+          {/* Saúde Econômica / Índice de Crise da Facção */}
+          {!isEliminated && (
+            <div
+              className={`rounded-lg border px-2.5 py-1.5 space-y-1 text-xs ${
+                crisisFx.highCrisis
+                  ? 'bg-rose-950/30 border-rose-500/40 text-rose-200'
+                  : 'bg-slate-900/75 border-slate-800/90 text-slate-300'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold">
+                  Saúde Econômica · Índice de Crise:{' '}
+                  <strong className={`font-mono-tabular ${crisisFx.highCrisis ? 'text-rose-300' : 'text-cyan-300'}`}>
+                    {crisisIdx.toFixed(1)} / 5.0
+                  </strong>
+                </span>
+                <span className="font-mono-tabular text-amber-300 font-semibold">
+                  Inflação {infMult.toFixed(2)}x
+                </span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-slate-950 overflow-hidden border border-slate-800">
+                <div
+                  className={`h-full transition-all ${
+                    crisisFx.highCrisis
+                      ? 'bg-rose-500'
+                      : crisisIdx >= 2.0
+                      ? 'bg-amber-400'
+                      : 'bg-emerald-400'
+                  }`}
+                  style={{ width: `${crisisPct}%` }}
+                />
+              </div>
+              {warAllies.length > 0 && (
+                <div className="flex items-center justify-end text-xs text-sky-300">
+                  {warAllies.length} aliado{warAllies.length === 1 ? '' : 's'}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between pt-1 border-t border-slate-800/80 gap-2 flex-wrap">
+            <span className="text-xs flex flex-col gap-0.5 min-w-0">
+              <span
+                className={
+                  renown > 80
+                    ? 'text-emerald-300 font-medium'
+                    : renown < 0
+                    ? 'text-rose-300 font-medium'
+                    : 'text-cyan-200 font-medium'
+                }
+              >
+                Sua reputação com essa facção: {renown} ({tier})
+              </span>
+              {atWar && (
+                <span className="text-rose-400 font-semibold flex items-center gap-1">
+                  <ShieldAlert className="w-3.5 h-3.5" /> Em guerra com a facção da sua nave
+                </span>
+              )}
+              {isWarAllyWithPlayer && !atWar && (
+                <span className="text-sky-300 font-semibold flex items-center gap-1">
+                  <Handshake className="w-3.5 h-3.5" /> Aliada de Guerra em Coalizão
+                </span>
+              )}
+            </span>
+
+            {fac.id !== pilotedFactionId && !isAllied && !isEliminated && (
+              <button
+                type="button"
+                disabled={!canAlly}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onFormAllianceRef.current(fac.id);
+                }}
+                className="px-3 py-1 rounded bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 text-[18px] font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <Handshake className="w-4 h-4" />
+                {atWar
+                  ? 'Em Guerra'
+                  : renown <= 80
+                  ? 'Reputação acima de 80'
+                  : 'Aliança Formal'}
+              </button>
+            )}
+            {isAllied && (
+              <span className="text-emerald-400 font-semibold flex items-center gap-1 text-xs">
+                <Award className="w-3.5 h-3.5" /> Aliança Formal
+              </span>
+            )}
+          </div>
+        </div>
+      );
+    });
+  }, [
+    sortedFactions,
+    pilotedFactionId,
+    campaign.knownFactionIds,
+    campaign.factionRenown,
+    campaign.formalAlliances,
+    campaign.activeWars,
+    campaign.vassals,
+    campaign.eliminatedFactionIds,
+    campaign.galacticFederationActive,
+    activeTechCategory,
+    powerByFaction,
+    crisisByFaction,
+    normalizedAlliances,
+  ]);
+
   return (
-    <div className="h-full flex flex-col gap-2.5 p-2.5 sm:p-3 bg-[#060a14] border-l border-slate-800 text-slate-100 select-none overflow-hidden">
+    <div className="h-full flex flex-col gap-2.5 p-2.5 sm:p-3 bg-[#152036] text-slate-100 select-none overflow-hidden">
       {/* CARD 1: Non-minimizable Hero Card (hidden in codex mode) */}
       {mode !== 'codex' && (
-        <section className="shrink-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
+        <section className="shrink-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="text-xs text-cyan-400 font-medium">
@@ -515,7 +791,7 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
       )}
 
       {/* CARD 2: Navigation / Filter Tabs Card */}
-      <section className="shrink-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-2 space-y-2">
+      <section className="shrink-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-2xl p-2 space-y-2">
         {mode === 'codex' && (
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5">
@@ -523,7 +799,7 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
                 <button
                   type="button"
                   onClick={onToggleMute}
-                  className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 cursor-pointer shrink-0 text-[18px]"
+                  className="p-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-300 cursor-pointer shrink-0 text-[18px]"
                   title={muted ? 'Ativar Áudio' : 'Silenciar Áudio'}
                 >
                   {muted ? <VolumeX className="w-4 h-4 text-rose-300" /> : <Volume2 className="w-4 h-4 text-cyan-300" />}
@@ -536,30 +812,21 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
                   className={`p-1.5 rounded-lg border cursor-pointer shrink-0 text-[18px] ${
                     isFullscreen
                       ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-300'
-                      : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'
+                      : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-slate-300'
                   }`}
                   title={isFullscreen ? 'Sair da Tela Cheia' : 'Tela Cheia (Paisagem no Mobile)'}
                 >
                   {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
                 </button>
               )}
-              {onOpenTutorial && (
-                <button
-                  type="button"
-                  data-tutorial-id="codex-btn-tutorial"
-                  onClick={onOpenTutorial}
-                  className="px-3 py-1.5 rounded-lg border border-cyan-400/70 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100 text-[18px] font-semibold flex items-center gap-1.5 cursor-pointer"
-                  title="Abrir Tutorial"
-                >
-                  <HelpCircle className="w-4 h-4 text-cyan-300" />
-                  <span>Tutorial</span>
-                </button>
-              )}
+              <span className="text-xs font-display font-bold uppercase tracking-wider text-cyan-300 pl-1">
+                Codex Galáctico
+              </span>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 cursor-pointer shrink-0 text-[18px]"
+              className="p-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-300 cursor-pointer shrink-0 text-[18px]"
               title="Fechar"
             >
               <X className="w-4 h-4" />
@@ -607,15 +874,15 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
         )}
 
         {mode === 'codex' && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex items-center flex-nowrap gap-1 overflow-x-auto">
             <button
               type="button"
               data-tutorial-id="codex-tab-faccoes"
               onClick={() => setCodexTab('faccoes')}
-              className={`flex-1 min-w-[125px] py-1.5 px-2.5 rounded-xl text-[18px] font-medium cursor-pointer transition-colors ${
+              className={`flex-1 min-w-0 py-1 px-1.5 rounded-lg text-[11px] xl:text-xs font-medium cursor-pointer transition-colors whitespace-nowrap text-center ${
                 codexTab === 'faccoes'
                   ? 'bg-cyan-500 text-slate-950 font-semibold'
-                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-800'
+                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/80'
               }`}
             >
               Facções (42)
@@ -623,10 +890,10 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
             <button
               type="button"
               onClick={() => setCodexTab('especies')}
-              className={`flex-1 min-w-[115px] py-1.5 px-2.5 rounded-xl text-[18px] font-medium cursor-pointer transition-colors ${
+              className={`flex-1 min-w-0 py-1 px-1.5 rounded-lg text-[11px] xl:text-xs font-medium cursor-pointer transition-colors whitespace-nowrap text-center ${
                 codexTab === 'especies'
                   ? 'bg-cyan-500 text-slate-950 font-semibold'
-                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-800'
+                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/80'
               }`}
             >
               Raças (21)
@@ -634,10 +901,10 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
             <button
               type="button"
               onClick={() => setCodexTab('vidas')}
-              className={`flex-1 min-w-[140px] py-1.5 px-2.5 rounded-xl text-[18px] font-medium cursor-pointer transition-colors ${
+              className={`flex-1 min-w-0 py-1 px-1.5 rounded-lg text-[11px] xl:text-xs font-medium cursor-pointer transition-colors whitespace-nowrap text-center ${
                 codexTab === 'vidas'
                   ? 'bg-cyan-500 text-slate-950 font-semibold'
-                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-800'
+                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/80'
               }`}
             >
               Formas de vida
@@ -646,10 +913,10 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
               type="button"
               data-tutorial-id="codex-tab-criaturas"
               onClick={() => setCodexTab('criaturas')}
-              className={`flex-1 min-w-[125px] py-1.5 px-2.5 rounded-xl text-[18px] font-medium cursor-pointer transition-colors ${
+              className={`flex-1 min-w-0 py-1 px-1.5 rounded-lg text-[11px] xl:text-xs font-medium cursor-pointer transition-colors whitespace-nowrap text-center ${
                 codexTab === 'criaturas'
                   ? 'bg-cyan-500 text-slate-950 font-semibold'
-                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-800'
+                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/80'
               }`}
             >
               Fauna (140)
@@ -657,10 +924,10 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
             <button
               type="button"
               onClick={() => setCodexTab('planetas')}
-              className={`flex-1 min-w-[125px] py-1.5 px-2.5 rounded-xl text-[18px] font-medium cursor-pointer transition-colors ${
+              className={`flex-1 min-w-0 py-1 px-1.5 rounded-lg text-[11px] xl:text-xs font-medium cursor-pointer transition-colors whitespace-nowrap text-center ${
                 codexTab === 'planetas'
                   ? 'bg-cyan-500 text-slate-950 font-semibold'
-                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-800'
+                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/80'
               }`}
             >
               Mundos ({PLANET_TYPES.length})
@@ -668,32 +935,60 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
             <button
               type="button"
               onClick={() => setCodexTab('itens')}
-              className={`flex-1 min-w-[95px] py-1.5 px-2.5 rounded-xl text-[18px] font-medium cursor-pointer ${codexTab === 'itens' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-900/90 text-slate-300 border border-slate-800'}`}
+              className={`flex-1 min-w-0 py-1 px-1.5 rounded-lg text-[11px] xl:text-xs font-medium cursor-pointer whitespace-nowrap text-center ${
+                codexTab === 'itens'
+                  ? 'bg-cyan-500 text-slate-950 font-semibold'
+                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/80'
+              }`}
             >
               Itens
             </button>
             <button
               type="button"
               onClick={() => setCodexTab('habilidades')}
-              className={`flex-1 min-w-[130px] py-1.5 px-2.5 rounded-xl text-[18px] font-medium cursor-pointer ${codexTab === 'habilidades' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-900/90 text-slate-300 border border-slate-800'}`}
+              className={`flex-1 min-w-0 py-1 px-1.5 rounded-lg text-[11px] xl:text-xs font-medium cursor-pointer whitespace-nowrap text-center ${
+                codexTab === 'habilidades'
+                  ? 'bg-cyan-500 text-slate-950 font-semibold'
+                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/80'
+              }`}
             >
               Habilidades
             </button>
             <button
               type="button"
               onClick={() => setCodexTab('eventos')}
-              className={`flex-1 min-w-[125px] py-1.5 px-2.5 rounded-xl text-[18px] font-medium cursor-pointer ${codexTab === 'eventos' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-900/90 text-slate-300 border border-slate-800'}`}
+              className={`flex-1 min-w-0 py-1 px-1.5 rounded-lg text-[11px] xl:text-xs font-medium cursor-pointer whitespace-nowrap text-center ${
+                codexTab === 'eventos'
+                  ? 'bg-cyan-500 text-slate-950 font-semibold'
+                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/80'
+              }`}
             >
               Eventos ({passedEvents.length})
             </button>
             <button
               type="button"
               onClick={() => setCodexTab('diario')}
-              className={`flex-1 min-w-[125px] py-1.5 px-2.5 rounded-xl text-[18px] font-medium cursor-pointer flex items-center justify-center gap-1.5 ${codexTab === 'diario' ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-900/90 text-slate-300 border border-slate-800'}`}
+              className={`flex-1 min-w-0 py-1 px-1.5 rounded-lg text-[11px] xl:text-xs font-medium cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
+                codexTab === 'diario'
+                  ? 'bg-cyan-500 text-slate-950 font-semibold'
+                  : 'bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700/80'
+              }`}
             >
-              <ScrollText className="w-4 h-4 shrink-0" />
+              <ScrollText className="w-3 h-3 shrink-0" />
               <span>Diário ({campaign.logbook.length})</span>
             </button>
+            {onOpenTutorial && (
+              <button
+                type="button"
+                data-tutorial-id="codex-btn-tutorial"
+                onClick={onOpenTutorial}
+                className="flex-1 min-w-0 py-1 px-1.5 rounded-lg border border-cyan-400/70 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100 text-[11px] xl:text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                title="Abrir Tutorial"
+              >
+                <HelpCircle className="w-3 h-3 text-cyan-300 shrink-0" />
+                <span>Tutorial</span>
+              </button>
+            )}
           </div>
         )}
 
@@ -706,7 +1001,7 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
       </section>
 
       {/* CARD 3: Scrollable Active Content Card */}
-      <section data-tutorial-scroll="codex-body" className="flex-1 min-h-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-3.5 overflow-y-auto space-y-3 text-sm">
+      <section data-tutorial-scroll="codex-body" className="flex-1 min-h-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-2xl p-3.5 overflow-y-auto space-y-3 text-sm">
         {mode === 'missions' && missionTab === 'principal' && (
           <div className="space-y-3">
             {[...MAIN_MISSION_CAMPAIGNS]
@@ -764,9 +1059,12 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
                     <p className="text-sm text-slate-300 leading-relaxed">{story.premise}</p>
 
                     <div className="rounded-lg bg-slate-900/80 border border-slate-800 p-2.5 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-300">
-                          Facção: <strong className="text-white">{linkedFac?.name ?? status.factionId}</strong>
+                      <div className="flex items-center justify-between text-xs gap-2">
+                        <span className="text-slate-300 inline-flex items-center gap-1.5 min-w-0">
+                          <FactionFlag factionId={status.factionId} color={story.accentColor} size={22} />
+                          <span className="truncate">
+                            Facção: <strong className="text-white">{linkedFac?.name ?? status.factionId}</strong>
+                          </span>
                         </span>
                         <span className="font-mono-tabular text-cyan-300 font-semibold">
                           Reputação: {status.currentRenown}
@@ -1256,211 +1554,7 @@ export const MissionsAndCodexPanel: React.FC<MissionsAndCodexPanelProps> = ({
                 <strong className="text-sky-300">Integradoras</strong> evoluem todos os mundos Nível 2 para Nível 3–4.
               </div>
             </div>
-            {sortedFactions.map((fac) => {
-              const isPilotedFaction = fac.id === pilotedFactionId;
-              const known = isPilotedFaction || campaign.knownFactionIds.includes(fac.id);
-              const dist = getFactionDistanceLy(pilotedFactionId, fac.id);
-              const renown = campaign.factionRenown[fac.id] ?? 0;
-              const isAllied = campaign.formalAlliances.includes(fac.id);
-              const homeWars = campaign.activeWars[pilotedFactionId] ?? [];
-              const staticWars = FACTIONS_BY_ID[pilotedFactionId]?.warsWith ?? [];
-              const atWar = homeWars.includes(fac.id) || staticWars.includes(fac.id) || fac.warsWith.includes(pilotedFactionId);
-              const tier = getRenownTierName(renown, isAllied);
-              const isConservative = isFactionConservative(fac);
-              const sp = SPECIES_BY_ID[fac.speciesId];
-              const canAlly = fac.id !== pilotedFactionId && !isAllied && !atWar && renown > 80;
-              const crisisIdx = getFactionCrisisIndex(fac.id, campaign);
-              const crisisFx = getCrisisEffects(crisisIdx);
-              const infMult = conflictInflationMultiplier(Math.round(crisisIdx));
-              const crisisPct = Math.min(100, Math.max(0, Math.round((crisisIdx / 5) * 100)));
-              const vassalInfo = campaign.vassals?.[fac.id];
-              const isEliminated = (campaign.eliminatedFactionIds ?? []).includes(fac.id);
-              const warAllies = normalizeFactionAlliances(campaign.factionAlliances)[fac.id] ?? [];
-              const isWarAllyWithPlayer = (normalizeFactionAlliances(campaign.factionAlliances)[pilotedFactionId] ?? []).includes(fac.id);
-
-              if (!known) {
-                return (
-                  <div
-                    key={fac.id}
-                    className="bg-slate-950/50 border border-slate-800/60 rounded-lg p-2.5 flex items-center justify-between text-slate-500"
-                  >
-                    <span>Setor Desconhecido ({dist.toFixed(1)} a.l.)</span>
-                    <span>Visite ou escaneie para revelar</span>
-                  </div>
-                );
-              }
-
-              return (
-                <div
-                  key={fac.id}
-                  className={`bg-slate-950/90 border rounded-xl p-3 space-y-2 cursor-pointer ${
-                    isEliminated ? 'opacity-65' : ''
-                  }`}
-                  onClick={() => setDetail({ kind: 'faction', id: fac.id })}
-                  style={
-                    isPilotedFaction
-                      ? {
-                          borderColor: fac.color,
-                          backgroundImage: `linear-gradient(135deg, ${fac.color}22 0%, rgba(2,6,23,0.96) 55%)`,
-                        }
-                      : { borderColor: 'rgb(30 41 59)' }
-                  }
-                >
-                  {isPilotedFaction && (
-                    <div
-                      className="flex items-center justify-between text-xs font-bold px-2 py-1 rounded-lg border"
-                      style={{
-                        color: fac.color,
-                        borderColor: `${fac.color}66`,
-                        backgroundColor: `${fac.color}1a`,
-                      }}
-                    >
-                      <span className="flex items-center gap-1">
-                        <Flag className="w-3.5 h-3.5" />
-                        Nave Pilotada · Sua Facção Ativa
-                      </span>
-                      <span>Em Destaque</span>
-                    </div>
-                  )}
-                  <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      {sp && (
-                        <CreatureCard
-                          cardId={`species_${sp.id}`}
-                          kind="species"
-                          name={sp.name}
-                          lifeFormId={sp.lifeFormId}
-                          description={sp.description}
-                          sizeClass="w-11 h-11"
-                          allowAiGeneration={false}
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: fac.color }} />
-                          <span className="font-semibold text-base text-white">{fac.name}</span>
-                          <span
-                            className={`px-1.5 py-0.5 rounded border text-xs font-semibold ${
-                              isConservative
-                                ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                                : 'bg-sky-500/15 border-sky-500/40 text-sky-300'
-                            }`}
-                          >
-                            {isConservative ? 'Conservadora (Nv 2)' : 'Integradora'}
-                          </span>
-                          {isEliminated && (
-                            <span className="px-1.5 py-0.5 rounded border border-rose-500/45 bg-rose-500/15 text-rose-300 text-xs font-semibold">
-                              Anexada
-                            </span>
-                          )}
-                          {vassalInfo && (
-                            <span className="px-1.5 py-0.5 rounded border border-purple-500/45 bg-purple-500/15 text-purple-200 text-xs font-semibold">
-                              Vassala de {FACTIONS_BY_ID[vassalInfo.overlordFactionId]?.name ?? vassalInfo.overlordFactionId} ({vassalInfo.statute})
-                            </span>
-                          )}
-                          {campaign.galacticFederationActive && !isEliminated && (
-                            <span className="px-1.5 py-0.5 rounded border border-emerald-500/45 bg-emerald-500/15 text-emerald-300 text-xs font-semibold">
-                              Federação Galáctica
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs text-cyan-300 mt-0.5 flex flex-wrap items-center gap-2">
-                          <span>{sp?.name} · {fac.axis}</span>
-                          <TechCategoryBadge category={fac.techStyle} activeCategory={activeTechCategory} compact />
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/15 text-amber-200 font-mono-tabular text-xs font-semibold">
-                            <Zap className="w-3 h-3 text-amber-300" />
-                            Poder {powerByFaction[fac.id] ?? 0}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <span className="font-mono-tabular text-xs text-slate-400 shrink-0">{dist.toFixed(1)} a.l.</span>
-                  </div>
-
-                  {/* Saúde Econômica / Índice de Crise da Facção */}
-                  {!isEliminated && (
-                    <div
-                      className={`rounded-lg border px-2.5 py-1.5 space-y-1 text-xs ${
-                        crisisFx.highCrisis
-                          ? 'bg-rose-950/30 border-rose-500/40 text-rose-200'
-                          : 'bg-slate-900/75 border-slate-800/90 text-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold">
-                          Saúde Econômica · Índice de Crise:{' '}
-                          <strong className={`font-mono-tabular ${crisisFx.highCrisis ? 'text-rose-300' : 'text-cyan-300'}`}>
-                            {crisisIdx.toFixed(1)} / 5.0
-                          </strong>
-                        </span>
-                        <span className="font-mono-tabular text-amber-300 font-semibold">
-                          Inflação {infMult.toFixed(2)}x
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-slate-950 overflow-hidden border border-slate-800">
-                        <div
-                          className={`h-full transition-all ${
-                            crisisFx.highCrisis
-                              ? 'bg-rose-500'
-                              : crisisIdx >= 2.0
-                              ? 'bg-amber-400'
-                              : 'bg-emerald-400'
-                          }`}
-                          style={{ width: `${crisisPct}%` }}
-                        />
-                      </div>
-                      {warAllies.length > 0 && (
-                        <div className="flex items-center justify-end text-xs text-sky-300">
-                          {warAllies.length} aliado{warAllies.length === 1 ? '' : 's'}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between pt-1 border-t border-slate-800/80 gap-2 flex-wrap">
-                    <span className="text-xs flex flex-col gap-0.5 min-w-0">
-                      <span className={renown > 80 ? 'text-emerald-300 font-medium' : renown < 0 ? 'text-rose-300 font-medium' : 'text-cyan-200 font-medium'}>
-                        Sua reputação com essa facção: {renown} ({tier})
-                      </span>
-                      {atWar && (
-                        <span className="text-rose-400 font-semibold flex items-center gap-1">
-                          <ShieldAlert className="w-3.5 h-3.5" /> Em guerra com a facção da sua nave
-                        </span>
-                      )}
-                      {isWarAllyWithPlayer && !atWar && (
-                        <span className="text-sky-300 font-semibold flex items-center gap-1">
-                          <Handshake className="w-3.5 h-3.5" /> Aliada de Guerra em Coalizão
-                        </span>
-                      )}
-                    </span>
-
-                    {fac.id !== pilotedFactionId && !isAllied && !isEliminated && (
-                      <button
-                        type="button"
-                        disabled={!canAlly}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onFormAlliance(fac.id);
-                        }}
-                        className="px-3 py-1 rounded bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 text-[18px] font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
-                      >
-                        <Handshake className="w-4 h-4" />
-                        {atWar
-                          ? 'Em Guerra'
-                          : renown <= 80
-                          ? 'Reputação acima de 80'
-                          : 'Aliança Formal'}
-                      </button>
-                    )}
-                    {isAllied && (
-                      <span className="text-emerald-400 font-semibold flex items-center gap-1 text-xs">
-                        <Award className="w-3.5 h-3.5" /> Aliança Formal
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+            {factionsListContent}
           </div>
         )}
 
@@ -1845,133 +1939,34 @@ function ItemCodex({
   onTechFilter: (v: 'todas' | FactionTechStyle) => void;
   onOpen: (d: CodexDetail) => void;
 }) {
-  const allRows = useMemo<ItemCodexRow[]>(() => [
-    ...HULLS.map((i) => ({
-      id: i.id,
-      name: i.name,
-      rarity: i.rarity,
-      description: i.description,
-      price: i.price,
-      extra: `Casco ${i.maxHull} · Blind. ${i.armor} · Compartimento ${i.cargoCapacity} · Trip. ${i.activeCrewPosts}/${i.reserveQuarters}`,
-      itemCategory: 'hull' as const,
-      typeLabel: 'Nave',
-      techCategory: i.factionStyle,
-    })),
-    ...WEAPONS.map((i) => ({
-      id: i.id,
-      name: i.name,
-      rarity: i.rarity,
-      description: i.description,
-      price: i.price,
-      extra: `${DAMAGE_TYPE_LABELS[i.damageType]} · ${i.dps} DPS · Alcance ${i.range}${i.canBombard ? ' · Bombardeio' : ''}`,
-      itemCategory: 'weapon' as const,
-      typeLabel: 'Arma',
-      techCategory: i.factionStyle,
-    })),
-    ...SHIELDS.map((i) => ({
-      id: i.id,
-      name: i.name,
-      rarity: i.rarity,
-      description: i.description,
-      price: i.price,
-      extra: `Escudo +${i.capacity} · Recarga ${i.rechargePerSec}/s${i.reflectDamageRatio ? ` · Reflete ${Math.round(i.reflectDamageRatio * 100)}%` : ''}`,
-      itemCategory: 'shield' as const,
-      typeLabel: 'Escudo',
-      techCategory: i.factionStyle,
-    })),
-    ...JUMP_DRIVES.map((i) => {
-      const bonusLy =
-        i.factionStyle === activeTech ? Math.max(0, Math.round(i.jumpRangeLy * 1.15) - i.jumpRangeLy) : 0;
-      const fuelSavingPct = Math.round((1 - i.fuelEfficiency) * 100);
-      const fuelLabel =
-        fuelSavingPct === 0
-          ? 'Consumo padrão (100%)'
-          : fuelSavingPct > 0
-            ? `-${fuelSavingPct}% Consumo de Combustível`
-            : `+${Math.abs(fuelSavingPct)}% Consumo de Combustível`;
+  const allRows = useMemo<ItemCodexRow[]>(() => {
+    const entries: Array<{ category: CodexItemCategory; id: string }> = [
+      ...HULLS.map((i) => ({ category: 'hull' as const, id: i.id })),
+      ...WEAPONS.map((i) => ({ category: 'weapon' as const, id: i.id })),
+      ...SHIELDS.map((i) => ({ category: 'shield' as const, id: i.id })),
+      ...JUMP_DRIVES.map((i) => ({ category: 'jumpDrive' as const, id: i.id })),
+      ...EXTRACTORS.map((i) => ({ category: 'extractor' as const, id: i.id })),
+      ...UTILITY_MODULES.map((i) => ({ category: 'utility' as const, id: i.id })),
+      ...SUIT_GEAR.map((i) => ({ category: 'suit' as const, id: i.id })),
+      ...CONSUMABLES.map((i) => ({ category: 'consumable' as const, id: i.id })),
+      ...RESOURCES.map((i) => ({ category: 'resource' as const, id: i.id })),
+      ...BLUEPRINTS.map((i) => ({ category: 'blueprint' as const, id: i.id })),
+    ];
+    return entries.map(({ category, id }) => {
+      const m = getCanonicalItemMeta(category, id, activeTech);
       return {
-        id: i.id,
-        name: i.name,
-        rarity: i.rarity,
-        description: i.description,
-        price: i.price,
-        extra: `Salto ${formatJumpRange(i.jumpRangeLy, bonusLy)} · ${fuelLabel}`,
-        itemCategory: 'jumpDrive' as const,
-        typeLabel: 'Motor de Salto',
-        techCategory: i.factionStyle,
+        id: m.id,
+        name: m.name,
+        rarity: m.rarity,
+        description: m.shortDescription,
+        price: m.price,
+        extra: m.mechanicalEffect ?? '',
+        itemCategory: category,
+        typeLabel: m.categoryLabel,
+        techCategory: m.factionStyle,
       };
-    }),
-    ...EXTRACTORS.map((i) => ({
-      id: i.id,
-      name: i.name,
-      rarity: i.rarity,
-      description: i.description,
-      price: i.price,
-      extra: `${i.extractorScope === 'nave' ? 'Extração de Nave (1–6 por casco)' : 'Extração Manual (Tripulação)'} · ${EXTRACTION_CLASS_LABELS[i.extractionClass]} · ${i.ratePerSec.toFixed(1)} un./s`,
-      itemCategory: 'extractor' as const,
-      typeLabel: i.extractorScope === 'nave' ? 'Extrator de Nave' : 'Extrator Manual',
-      techCategory: i.factionStyle,
-    })),
-    ...UTILITY_MODULES.map((i) => ({
-      id: i.id,
-      name: i.name,
-      rarity: i.rarity,
-      description: i.description,
-      price: i.price,
-      extra: 'Módulo de Utilidade',
-      itemCategory: 'utility' as const,
-      typeLabel: 'Utilidade',
-      techCategory: i.factionStyle,
-    })),
-    ...SUIT_GEAR.map((i) => ({
-      id: i.id,
-      name: i.name,
-      rarity: i.rarity,
-      description: i.description,
-      price: i.price,
-      extra: `Tripulação · Exploração em Solo +${i.explorationBonus} · Combate em Solo +${i.combatPower}`,
-      itemCategory: 'suit' as const,
-      typeLabel: 'Equip. Tripulação',
-      techCategory: i.factionStyle,
-    })),
-    ...CONSUMABLES.map((i) => ({
-      id: i.id,
-      name: i.name,
-      rarity: (i.rarity ?? 'comum') as Rarity,
-      description: i.description,
-      price: i.price,
-      extra: i.speciesExclusiveId
-        ? `Exclusivo ${SPECIES_BY_ID[i.speciesExclusiveId]?.name ?? i.speciesExclusiveId}`
-        : i.factionExclusiveId
-          ? `Fórmula ${FACTIONS_BY_ID[i.factionExclusiveId]?.name ?? i.factionExclusiveId}`
-          : 'Consumível de bordo',
-      itemCategory: 'consumable' as const,
-      typeLabel: 'Consumível',
-      techCategory: i.factionStyle,
-    })),
-    ...RESOURCES.map((i) => ({
-      id: i.id,
-      name: i.name,
-      rarity: i.rarity,
-      description: i.description,
-      price: i.basePrice,
-      extra: `${EXTRACTION_CLASS_LABELS[i.extractionClass]} · Recurso de carga`,
-      itemCategory: 'resource' as const,
-      typeLabel: 'Recurso',
-      techCategory: i.factionStyle,
-    })),
-    ...BLUEPRINTS.map((i) => ({
-      id: i.id,
-      name: i.name,
-      rarity: (i.minPlanetLevel >= 4 ? 'lendário' : 'raro') as Rarity,
-      description: i.description,
-      price: i.price,
-      extra: `Requer Estaleiro Nível ${i.minPlanetLevel}+ · Forja ${i.craftCredits.toLocaleString('pt-BR')} cr`,
-      itemCategory: 'blueprint' as const,
-      typeLabel: 'Projeto',
-      techCategory: i.factionStyle,
-    })),
-  ], [activeTech]);
+    });
+  }, [activeTech]);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -2080,6 +2075,8 @@ function ItemCodex({
               >
                 {row.itemCategory === 'resource' ? (
                   <ResourceSprite resourceId={row.id} size={44} />
+                ) : row.itemCategory === 'hull' ? (
+                  <HullSprite hullId={row.id} size={44} />
                 ) : (
                   <EquipmentSprite category={row.itemCategory} itemId={row.id} size={44} />
                 )}
@@ -2089,21 +2086,24 @@ function ItemCodex({
                       {row.name}
                     </span>
                     <div className="flex items-center gap-1 flex-wrap shrink-0">
+                      <RarityBadge rarity={row.rarity} />
                       <TechCategoryBadge category={row.techCategory} activeCategory={activeTech} compact />
                       <span className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-900 text-xs text-slate-300">
                         {row.typeLabel}
                       </span>
-                      <span className={`px-1.5 py-0.5 rounded border text-xs font-medium ${tone.badge}`}>
-                        {tone.label}
-                      </span>
                     </div>
                   </div>
-                  <div className="text-xs text-cyan-300/90 font-mono-tabular truncate">
-                    {row.extra} · {row.price.toLocaleString('pt-BR')} cr
-                  </div>
-                  <p className="text-sm text-slate-400 line-clamp-2 leading-relaxed">
+                  <p className="text-sm text-slate-300 leading-snug">
                     {row.description}
                   </p>
+                  {row.extra && (
+                    <div className="text-xs text-cyan-300 font-medium leading-snug">
+                      [{row.extra}]
+                    </div>
+                  )}
+                  <div className="text-xs text-amber-300/90 font-mono-tabular">
+                    {row.price.toLocaleString('pt-BR')} cr
+                  </div>
                 </div>
               </button>
             );

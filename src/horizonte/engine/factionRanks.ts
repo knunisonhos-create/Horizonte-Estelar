@@ -17,6 +17,9 @@ import {
   advanceGalacticCycle,
   applyWarMissionProgressToWars,
   areFactionsBordering,
+  buildAllFactionsCrisisIndex,
+  buildAllFactionsMilitaryPower,
+  buildAllFactionsOwnedSystemCounts,
   buildGalacticWarsFromActiveMap,
   computeSurrenderProbability,
   factionMilitaryPower,
@@ -27,6 +30,7 @@ import {
   normalizeFactionAlliances,
   SUPREME_CAPTAIN_MIN_RENOWN,
   syncActiveWarsMap,
+  WILD_SYSTEM_SENTINEL,
 } from './galacticWar';
 import {
   computeCrewBonuses,
@@ -668,11 +672,12 @@ export function toggleSquadronShip(
     : null;
 
   const shipLv = computeShipTechLevel(ship);
+  const hullName = HULLS_BY_ID[ship.hullId]?.name ?? ship.hullId;
   return {
     ok: true,
     message: exists
       ? `${ship.customName} removida do Esquadrão.`
-      : `${ship.customName} (Nível ${shipLv}) vinculada ao Esquadrão: +${shipLv}% em Ataque e Escudo!`,
+      : `${ship.customName} (${hullName}) vinculada ao Esquadrão: +${shipLv}% em Ataque e Escudo!`,
     state: {
       ...campaign,
       factionCommand: {
@@ -929,10 +934,17 @@ export function getWildSystemsNearFaction(
   campaign: PlayerCampaignState,
   factionId: string = campaign.chosenFactionId
 ): StarSystemSummary[] {
-  const effective = KNOWN_GALAXY_SYSTEMS.map((s) => getEffectiveSystemSummary(s, campaign));
-  const owned = effective.filter((s) => !s.isBlackHole && s.controllingFactionId === factionId);
+  const overrides = campaign.systemOwnerOverrides;
+  const owned: StarSystemSummary[] = [];
+  const wild: StarSystemSummary[] = [];
+  for (const s of KNOWN_GALAXY_SYSTEMS) {
+    if (s.isBlackHole) continue;
+    const ov = overrides?.[s.id];
+    const owner = ov === WILD_SYSTEM_SENTINEL ? null : ov || s.controllingFactionId;
+    if (owner === factionId) owned.push(s);
+    else if (owner === null) wild.push(s);
+  }
   if (owned.length === 0) return [];
-  const wild = effective.filter((s) => !s.isBlackHole && s.controllingFactionId === null);
   const candidates: Array<{ sys: StarSystemSummary; dist: number }> = [];
   for (const w of wild) {
     let minD = 999;
@@ -945,7 +957,7 @@ export function getWildSystemsNearFaction(
     }
   }
   candidates.sort((a, b) => a.dist - b.dist);
-  return candidates.slice(0, 12).map((c) => c.sys);
+  return candidates.slice(0, 12).map((c) => getEffectiveSystemSummary(c.sys, campaign));
 }
 
 function addCargoStack(
@@ -1654,12 +1666,27 @@ export function canInvokeSupremeDecree(campaign: PlayerCampaignState): {
   const myId = campaign.chosenFactionId;
   const eliminated = new Set(campaign.eliminatedFactionIds ?? []);
   const activeRivals = FACTIONS.filter((f) => f.id !== myId && !eliminated.has(f.id));
+  const ownedCounts = buildAllFactionsOwnedSystemCounts(campaign);
+  const allPowers = buildAllFactionsMilitaryPower(campaign);
+  const allCrisis = buildAllFactionsCrisisIndex(campaign);
+  const winnerPower = allPowers.get(myId) ?? 0;
+
   const annexTargets = activeRivals
     .map((f) => {
-      const systemsCount = getFactionOwnedSystems(f.id, campaign).length;
+      const systemsCount = ownedCounts[f.id] ?? 0;
       const isVassal = campaign.vassals?.[f.id]?.overlordFactionId === myId;
-      const surr = computeSurrenderProbability(f.id, myId, campaign);
-      const losingOrWeak = isVassal || surr.eligible || systemsCount <= 2;
+      let surrEligible = false;
+      if (!isVassal && winnerPower > 0) {
+        const loserPower = allPowers.get(f.id) ?? 0;
+        const defeats = campaign.consecutiveDefeats?.[f.id] ?? 0;
+        const crisisIdx = allCrisis[f.id] ?? 0;
+        const powerRatio = loserPower / Math.max(1, winnerPower);
+        surrEligible =
+          systemsCount <= 1 ||
+          defeats >= 3 ||
+          (powerRatio < 0.75 && (defeats >= 2 || crisisIdx > 3.0 || systemsCount <= 3));
+      }
+      const losingOrWeak = isVassal || surrEligible || systemsCount <= 2;
       return { id: f.id, name: f.name, systemsCount, isVassal, losingOrWeak };
     })
     .filter((row) => row.losingOrWeak)

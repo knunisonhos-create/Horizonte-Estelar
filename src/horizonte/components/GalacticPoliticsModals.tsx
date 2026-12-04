@@ -20,6 +20,7 @@ import type {
   VassalStatute,
 } from '../types/game';
 import { FACTIONS_BY_ID } from '../data/lifeforms';
+import { FactionFlag } from './SpriteArt';
 
 interface SurrenderVassalageModalProps {
   surrender: PendingSurrenderEvent;
@@ -73,20 +74,28 @@ export const SurrenderVassalageModal: React.FC<SurrenderVassalageModalProps> = (
     <div className="fixed inset-0 z-[75] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="w-full max-w-2xl bg-[#090e1a] border border-purple-500/50 rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="text-xs uppercase tracking-wider text-purple-300 font-bold flex items-center gap-1.5">
-              <Crown className="w-4 h-4 text-purple-400" />
-              Evento de Rendição & Vassalagem
+          <div className="flex items-start gap-3">
+            <FactionFlag
+              factionId={surrender.loserFactionId}
+              color={loser?.color}
+              axis={loser?.axis}
+              size={40}
+            />
+            <div className="space-y-1">
+              <div className="text-xs uppercase tracking-wider text-purple-300 font-bold flex items-center gap-1.5">
+                <Crown className="w-4 h-4 text-purple-400" />
+                Evento de Rendição & Vassalagem
+              </div>
+              <h2 className="font-display text-2xl font-bold text-white">
+                <span style={{ color: loser?.color ?? '#f43f5e' }}>{loser?.name ?? surrender.loserFactionId}</span>{' '}
+                propôs Rendição Formal
+              </h2>
+              <p className="text-sm text-slate-300">
+                Diante da superioridade de{' '}
+                <strong style={{ color: winner?.color ?? '#38bdf8' }}>{winner?.name ?? surrender.winnerFactionId}</strong>{' '}
+                ({surrender.reason} · {surrender.probabilityPct}% de colapso), escolha o Estatuto de Vassalagem:
+              </p>
             </div>
-            <h2 className="font-display text-2xl font-bold text-white">
-              <span style={{ color: loser?.color ?? '#f43f5e' }}>{loser?.name ?? surrender.loserFactionId}</span>{' '}
-              propôs Rendição Formal
-            </h2>
-            <p className="text-sm text-slate-300">
-              Diante da superioridade de{' '}
-              <strong style={{ color: winner?.color ?? '#38bdf8' }}>{winner?.name ?? surrender.winnerFactionId}</strong>{' '}
-              ({surrender.reason} · {surrender.probabilityPct}% de colapso), escolha o Estatuto de Vassalagem:
-            </p>
           </div>
           <button
             type="button"
@@ -159,19 +168,22 @@ export const CustomsInspectionModal: React.FC<CustomsInspectionModalProps> = ({
   return (
     <div className="fixed inset-0 z-[75] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="w-full max-w-lg bg-[#090e1a] border border-amber-500/55 rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-        <div className="space-y-1">
-          <div className="text-xs uppercase tracking-wider text-amber-300 font-bold flex items-center gap-1.5">
-            <ShieldAlert className="w-4 h-4 text-amber-400" />
-            Patrulha Alfandegária · Inspeção de Carga
+        <div className="flex items-start gap-3">
+          <FactionFlag factionId={inspection.factionId} color={fac?.color} axis={fac?.axis} size={38} />
+          <div className="space-y-1">
+            <div className="text-xs uppercase tracking-wider text-amber-300 font-bold flex items-center gap-1.5">
+              <ShieldAlert className="w-4 h-4 text-amber-400" />
+              Patrulha Alfandegária · Inspeção de Carga
+            </div>
+            <h2 className="font-display text-2xl font-bold text-white">
+              Interceptação em {inspection.planetName}
+            </h2>
+            <p className="text-sm text-slate-300">
+              A alfândega de{' '}
+              <strong style={{ color: fac?.color ?? '#fbbf24' }}>{inspection.factionName}</strong>{' '}
+              (Segurança Nv {inspection.planetTech}) detectou carga restrita ou tecnologia lendária a bordo:
+            </p>
           </div>
-          <h2 className="font-display text-2xl font-bold text-white">
-            Interceptação em {inspection.planetName}
-          </h2>
-          <p className="text-sm text-slate-300">
-            A alfândega de{' '}
-            <strong style={{ color: fac?.color ?? '#fbbf24' }}>{inspection.factionName}</strong>{' '}
-            (Segurança Nv {inspection.planetTech}) detectou carga restrita ou tecnologia lendária a bordo:
-          </p>
         </div>
 
         <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1.5 max-h-40 overflow-y-auto">
@@ -278,17 +290,20 @@ export const HegemonyDecreeModal: React.FC<HegemonyDecreeModalProps> = ({
     <div className="fixed inset-0 z-[75] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="w-full max-w-2xl bg-[#090e1a] border border-amber-400/55 rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="text-xs uppercase tracking-wider text-amber-300 font-bold flex items-center gap-1.5">
-              <Crown className="w-4 h-4 text-amber-400" />
-              Patente 6+ / 7 · Hegemonia Galáctica
+          <div className="flex items-start gap-3">
+            <FactionFlag factionId={campaign.chosenFactionId} color={homeFac?.color} axis={homeFac?.axis} size={40} />
+            <div className="space-y-1">
+              <div className="text-xs uppercase tracking-wider text-amber-300 font-bold flex items-center gap-1.5">
+                <Crown className="w-4 h-4 text-amber-400" />
+                Patente 6+ / 7 · Hegemonia Galáctica
+              </div>
+              <h2 className="font-display text-2xl font-bold text-white">Decreto Supremo da Galáxia</h2>
+              <p className="text-sm text-slate-300">
+                Como liderança máxima de{' '}
+                <strong style={{ color: homeFac?.color ?? '#38bdf8' }}>{homeFac?.name ?? campaign.chosenFactionId}</strong>,
+                promulgue o destino político da galáxia:
+              </p>
             </div>
-            <h2 className="font-display text-2xl font-bold text-white">Decreto Supremo da Galáxia</h2>
-            <p className="text-sm text-slate-300">
-              Como liderança máxima de{' '}
-              <strong style={{ color: homeFac?.color ?? '#38bdf8' }}>{homeFac?.name ?? campaign.chosenFactionId}</strong>,
-              promulgue o destino político da galáxia:
-            </p>
           </div>
           <button
             type="button"
@@ -403,21 +418,24 @@ export const OrbitalDockingModal: React.FC<OrbitalDockingModalProps> = ({
   return (
     <div className="fixed inset-0 z-[75] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="w-full max-w-xl bg-[#090e1a] border border-cyan-500/50 rounded-2xl p-5 space-y-4 shadow-2xl">
-        <div className="space-y-1">
-          <div className="text-xs uppercase tracking-wider text-cyan-300 font-bold flex items-center gap-1.5">
-            <Rocket className="w-4 h-4 text-cyan-400" />
-            Controle Portuário Orbital · Jurisdição Estrangeira
+        <div className="flex items-start gap-3">
+          <FactionFlag factionId={docking.factionId} color={docking.factionColor} size={40} />
+          <div className="space-y-1">
+            <div className="text-xs uppercase tracking-wider text-cyan-300 font-bold flex items-center gap-1.5">
+              <Rocket className="w-4 h-4 text-cyan-400" />
+              Controle Portuário Orbital · Jurisdição Estrangeira
+            </div>
+            <h2 className="font-display text-2xl font-bold text-white">
+              Atracagem em {docking.planetName} ({docking.systemName})
+            </h2>
+            <p className="text-sm text-slate-300">
+              Sua nave pertence à frota{' '}
+              <strong className="text-cyan-200">{docking.shipFactionName}</strong>, mas este porto orbital está sob
+              controle de{' '}
+              <strong style={{ color: docking.factionColor }}>{docking.factionName}</strong>{' '}
+              (Nível {docking.planetLevel} · Segurança Tec. {docking.planetTech}). Escolha como atracar:
+            </p>
           </div>
-          <h2 className="font-display text-2xl font-bold text-white">
-            Atracagem em {docking.planetName} ({docking.systemName})
-          </h2>
-          <p className="text-sm text-slate-300">
-            Sua nave pertence à frota{' '}
-            <strong className="text-cyan-200">{docking.shipFactionName}</strong>, mas este porto orbital está sob
-            controle de{' '}
-            <strong style={{ color: docking.factionColor }}>{docking.factionName}</strong>{' '}
-            (Nível {docking.planetLevel} · Segurança Tec. {docking.planetTech}). Escolha como atracar:
-          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

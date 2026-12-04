@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle, Award, CheckCircle2, ChevronRight, Flag } from 'lucide-react';
 import type { ActiveMainMissionSession, MainMissionChoice } from '../types/game';
+import { FactionFlag } from './SpriteArt';
 
 interface MainMissionModalProps {
   session: ActiveMainMissionSession;
@@ -56,8 +57,11 @@ export const MainMissionModal: React.FC<MainMissionModalProps> = ({
         {/* Scrollable Body (Sem ilustração) */}
         <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-400">
-            <span>
-              Facção vinculada: <strong className="text-slate-200">{session.factionName}</strong>
+            <span className="inline-flex items-center gap-2 flex-wrap">
+              <FactionFlag factionId={session.factionId} color={session.accentColor} size={24} />
+              <span>
+                Facção vinculada: <strong className="text-slate-200">{session.factionName}</strong>
+              </span>
             </span>
             {step.isFinale && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 text-xs font-semibold">

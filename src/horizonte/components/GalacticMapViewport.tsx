@@ -21,9 +21,10 @@ import { conflictInflationMultiplier } from '../engine/market';
 import { getPlayerFactionRank, normalizeFactionCommand } from '../engine/factionRanks';
 import { soundEngine } from '../engine/audio';
 import { canvasPixelRatio } from '../utils/mobileLandscape';
-import { formatJumpRange, getLevelStyle, RARITY_STYLES } from '../utils/formatting';
+import { formatJumpRange, getActiveTechCategory, getCanonicalItemMeta, getLevelStyle, HUD_METRIC_COLORS, RARITY_STYLES } from '../utils/formatting';
 import { MissionCornerHud } from './MissionsAndCodexPanel';
-import { ResourceSprite } from './SpriteArt';
+import { FactionFlag, ResourceSprite } from './SpriteArt';
+import { RarityBadge, TechCategoryBadge } from './TechCategoryBadge';
 
 const VISUAL_SCALE = 4.2; // Section 20.2: 4.2x visual spacing while real distances & fuel stay exact
 
@@ -41,7 +42,7 @@ interface GalacticMapViewportProps {
   };
 }
 
-export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
+export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = React.memo(({
   campaign,
   currentSystem,
   depletedDeposits,
@@ -72,6 +73,7 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
   const [onlyMission, setOnlyMission] = useState(false);
   const [onlyRoute, setOnlyRoute] = useState(false);
   const [onlyInRange, setOnlyInRange] = useState(false);
+  const [onlyActiveWars, setOnlyActiveWars] = useState(false);
   const [showFactionAreas, setShowFactionAreas] = useState(true);
 
   const activeFilterCount = useMemo(() => {
@@ -84,9 +86,10 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
     if (onlyMission) c++;
     if (onlyRoute) c++;
     if (onlyInRange) c++;
+    if (onlyActiveWars) c++;
     if (!showFactionAreas) c++;
     return c;
-  }, [factionFilter, lifeFormFilter, regionFilter, conflictFilter, techFilter, onlyMission, onlyRoute, onlyInRange, showFactionAreas]);
+  }, [factionFilter, lifeFormFilter, regionFilter, conflictFilter, techFilter, onlyMission, onlyRoute, onlyInRange, onlyActiveWars, showFactionAreas]);
 
   const bonuses = useMemo(
     () => computeCrewBonuses(campaign),
@@ -131,6 +134,15 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
     [campaign.missions]
   );
 
+  const warringFactionIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const war of campaign.galacticWars) {
+      set.add(war.factionAId);
+      set.add(war.factionBId);
+    }
+    return set;
+  }, [campaign.galacticWars]);
+
   const passesFilter = (sys: StarSystemSummary): boolean => {
     if (factionFilter === 'selvagem' && sys.controllingFactionId !== null) return false;
     if (factionFilter !== 'all' && factionFilter !== 'selvagem') {
@@ -157,12 +169,15 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
     if (techFilter === 'baixa' && sys.techLevel > 2) return false;
     if (onlyMission && !missionSystemIds.has(sys.id)) return false;
     if (onlyRoute && !campaign.visitedSystemIds.includes(sys.id)) return false;
+    if (onlyActiveWars && (!sys.controllingFactionId || !warringFactionIds.has(sys.controllingFactionId))) {
+      return false;
+    }
     const dist = Math.hypot(sys.x - currentSystem.x, sys.y - currentSystem.y, sys.z - currentSystem.z);
     if (onlyInRange && dist > shipStats.jumpRangeLy) return false;
     return true;
   };
 
-  const filterKey = `${factionFilter}_${lifeFormFilter}_${regionFilter}_${conflictFilter}_${techFilter}_${onlyMission}_${onlyRoute}_${onlyInRange}`;
+  const filterKey = `${factionFilter}_${lifeFormFilter}_${regionFilter}_${conflictFilter}_${techFilter}_${onlyMission}_${onlyRoute}_${onlyInRange}_${onlyActiveWars}`;
 
   // Keep latest state in ref for Three.js loop
   const stateRef = useRef({
@@ -170,6 +185,7 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
     showJumpSphere,
     showFactionAreas,
     onlyRoute,
+    onlyActiveWars,
     visibleSystems,
     passesFilter,
     currentSystem,
@@ -183,6 +199,7 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
     showJumpSphere,
     showFactionAreas,
     onlyRoute,
+    onlyActiveWars,
     visibleSystems,
     passesFilter,
     currentSystem,
@@ -256,6 +273,7 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
     const routeGroup = new THREE.Group();
     const jumpGroup = new THREE.Group();
     const selectionRingsGroup = new THREE.Group();
+    const warArrowsGroup = new THREE.Group();
     const selectedPulseMeshes: THREE.Mesh[] = [];
 
     const starGeo = new THREE.SphereGeometry(1, 12, 12);
@@ -267,6 +285,8 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
     const capitalRingGeo = new THREE.RingGeometry(4.0, 4.85, 28);
     const wildRingGeo = new THREE.RingGeometry(2.2, 2.55, 16);
     const missionRingGeo = new THREE.RingGeometry(5.1, 5.8, 24);
+    const warShaftGeo = new THREE.CylinderGeometry(1.45, 1.45, 1, 14);
+    const warConeGeo = new THREE.ConeGeometry(3.7, 1, 14);
 
     const starOpaqueMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
     const starOutRangeMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.72 });
@@ -299,6 +319,8 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
       opacity: 0.9,
     });
     const missionRingMat = new THREE.MeshBasicMaterial({ color: '#4ade80', side: THREE.DoubleSide });
+    const warRedMat = new THREE.MeshBasicMaterial({ color: '#ef4444', transparent: true, opacity: 0.92 });
+    const warBlueMat = new THREE.MeshBasicMaterial({ color: '#3b82f6', transparent: true, opacity: 0.92 });
 
     const nebulaEntries = GALAXY_NEBULAE.map((neb) => {
       const tex = createRadialGlowTexture(neb.color);
@@ -315,7 +337,7 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
       return { neb, sp, mat, tex };
     });
 
-    mapGroup.add(domainGroup, routeGroup, jumpGroup, selectionRingsGroup);
+    mapGroup.add(domainGroup, routeGroup, jumpGroup, selectionRingsGroup, warArrowsGroup);
 
     const tmpMatrix = new THREE.Matrix4();
     const tmpPos = new THREE.Vector3();
@@ -341,6 +363,7 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
       const st = stateRef.current;
       while (domainGroup.children.length > 0) domainGroup.remove(domainGroup.children[0]);
       while (selectionRingsGroup.children.length > 0) selectionRingsGroup.remove(selectionRingsGroup.children[0]);
+      while (warArrowsGroup.children.length > 0) warArrowsGroup.remove(warArrowsGroup.children[0]);
       disposeGroupChildren(routeGroup);
       disposeGroupChildren(jumpGroup);
       for (const target of starClickableInstTargets) {
@@ -547,6 +570,77 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
         domInst.computeBoundingSphere();
         domainGroup.add(domInst);
       }
+
+      if (st.onlyActiveWars && st.campaign.galacticWars.length > 0) {
+        const upAxis = new THREE.Vector3(0, 1, 0);
+        const primeByFaction = new Map<string, StarSystemSummary>();
+        for (const s of st.visibleSystems) {
+          if (s.isCapital && s.controllingFactionId) {
+            primeByFaction.set(s.controllingFactionId, s);
+          }
+        }
+        const findPrime = (facId: string): StarSystemSummary | undefined => {
+          const direct = primeByFaction.get(facId);
+          if (direct) return direct;
+          const capId = FACTIONS_BY_ID[facId]?.capitalSystemId;
+          if (capId) {
+            const capSys = getSystemSummaryById(capId);
+            if (capSys) return capSys;
+          }
+          return st.visibleSystems.find((s) => s.controllingFactionId === facId);
+        };
+
+        for (const war of st.campaign.galacticWars) {
+          const primeA = findPrime(war.factionAId);
+          const primeB = findPrime(war.factionBId);
+          if (!primeA || !primeB || primeA.id === primeB.id) continue;
+
+          const startVec = new THREE.Vector3(
+            (primeA.x - cx) * VISUAL_SCALE,
+            (primeA.y - cy) * VISUAL_SCALE,
+            (primeA.z - cz) * VISUAL_SCALE
+          );
+          const endVec = new THREE.Vector3(
+            (primeB.x - cx) * VISUAL_SCALE,
+            (primeB.y - cy) * VISUAL_SCALE,
+            (primeB.z - cz) * VISUAL_SCALE
+          );
+          const delta = endVec.clone().sub(startVec);
+          const totalLen = delta.length();
+          if (totalLen < 4) continue;
+
+          const dir = delta.clone().normalize();
+          const trim = Math.min(5.2, totalLen * 0.16);
+          const pA = startVec.clone().addScaledVector(dir, trim);
+          const pB = endVec.clone().addScaledVector(dir, -trim);
+          const span = pA.distanceTo(pB);
+          if (span <= 2) continue;
+
+          const headLen = Math.min(8.2, span * 0.28);
+          const shaftLen = Math.max(0.5, span - headLen * 2);
+          const mat = war.origin === 'conjunta' ? warBlueMat : warRedMat;
+
+          const quatForward = new THREE.Quaternion().setFromUnitVectors(upAxis, dir);
+          const quatReverse = new THREE.Quaternion().setFromUnitVectors(upAxis, dir.clone().negate());
+
+          const shaft = new THREE.Mesh(warShaftGeo, mat);
+          shaft.position.copy(pA).add(pB).multiplyScalar(0.5);
+          shaft.quaternion.copy(quatForward);
+          shaft.scale.set(1, shaftLen, 1);
+
+          const headB = new THREE.Mesh(warConeGeo, mat);
+          headB.position.copy(pB).addScaledVector(dir, -headLen * 0.5);
+          headB.quaternion.copy(quatForward);
+          headB.scale.set(1, headLen, 1);
+
+          const headA = new THREE.Mesh(warConeGeo, mat);
+          headA.position.copy(pA).addScaledVector(dir, headLen * 0.5);
+          headA.quaternion.copy(quatReverse);
+          headA.scale.set(1, headLen, 1);
+
+          warArrowsGroup.add(shaft, headA, headB);
+        }
+      }
     };
 
     rebuildMapObjects();
@@ -598,13 +692,25 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
 
     let frameId = 0;
     let disposed = false;
-    let lastHash = '';
+    let prevSelectedId = '';
+    let prevCurrentId = '';
+    let prevShowJump: boolean | null = null;
+    let prevShowAreas: boolean | null = null;
+    let prevFed: boolean | null = null;
+    let prevOwnersRef: Record<string, string> | undefined;
+    let prevVassalsRef: PlayerCampaignState['vassals'] | undefined;
+    let prevWarsRef: PlayerCampaignState['galacticWars'] | undefined;
+    let prevVisitedLen = -1;
+    let prevMissionSetRef: Set<string> | undefined;
+    let prevJumpRange = -1;
+    let prevFilterKey = '';
+    let prevVisibleSystemsRef: StarSystemSummary[] | undefined;
 
     const afterDraw = (cb: () => void) => {
       try {
         const gl = renderer.getContext() as WebGL2RenderingContext;
         if (!gl || typeof gl.fenceSync !== 'function') {
-          frameId = window.setTimeout(cb, 16);
+          frameId = window.setTimeout(cb, 32);
           return;
         }
         const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -613,18 +719,18 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
           if (disposed) return;
           try {
             const s = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-            if (s === gl.UNSIGNALED) frameId = window.setTimeout(poll, 5);
+            if (s === gl.UNSIGNALED) frameId = window.setTimeout(poll, 8);
             else {
               if (sync) gl.deleteSync(sync);
-              frameId = window.setTimeout(cb, 16);
+              frameId = window.setTimeout(cb, 32);
             }
           } catch {
-            frameId = window.setTimeout(cb, 16);
+            frameId = window.setTimeout(cb, 32);
           }
         };
-        frameId = window.setTimeout(poll, 5);
+        frameId = window.setTimeout(poll, 8);
       } catch {
-        frameId = window.setTimeout(cb, 16);
+        frameId = window.setTimeout(cb, 32);
       }
     };
 
@@ -635,21 +741,36 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
         return;
       }
       const st = stateRef.current;
-      const vassalHash = Object.entries(st.campaign.vassals ?? {})
-        .map(([k, v]) => `${k}:${v.overlordFactionId}`)
-        .join(',');
-      const ownerEntries = Object.entries(st.campaign.systemOwnerOverrides);
-      const ownerSig =
-        ownerEntries.length === 0
-          ? ''
-          : ownerEntries
-              .map(([k, v]) => `${k}:${v}`)
-              .sort()
-              .join(',');
-      const ownerHash = `${st.campaign.galacticFederationActive ? 1 : 0}_${ownerSig}_${vassalHash}_${st.shipStats.jumpRangeLy}_${st.campaign.visitedSystemIds.length}_${st.missionSystemIds.size}`;
-      const hash = `${st.selectedSystem.id}_${st.showJumpSphere}_${st.showFactionAreas}_${ownerHash}_${st.filterKey}`;
-      if (hash !== lastHash) {
-        lastHash = hash;
+      const fed = Boolean(st.campaign.galacticFederationActive);
+      const visitedLen = st.campaign.visitedSystemIds.length;
+      if (
+        st.selectedSystem.id !== prevSelectedId ||
+        st.currentSystem.id !== prevCurrentId ||
+        st.showJumpSphere !== prevShowJump ||
+        st.showFactionAreas !== prevShowAreas ||
+        fed !== prevFed ||
+        st.campaign.systemOwnerOverrides !== prevOwnersRef ||
+        st.campaign.vassals !== prevVassalsRef ||
+        st.campaign.galacticWars !== prevWarsRef ||
+        visitedLen !== prevVisitedLen ||
+        st.missionSystemIds !== prevMissionSetRef ||
+        st.shipStats.jumpRangeLy !== prevJumpRange ||
+        st.filterKey !== prevFilterKey ||
+        st.visibleSystems !== prevVisibleSystemsRef
+      ) {
+        prevSelectedId = st.selectedSystem.id;
+        prevCurrentId = st.currentSystem.id;
+        prevShowJump = st.showJumpSphere;
+        prevShowAreas = st.showFactionAreas;
+        prevFed = fed;
+        prevOwnersRef = st.campaign.systemOwnerOverrides;
+        prevVassalsRef = st.campaign.vassals;
+        prevWarsRef = st.campaign.galacticWars;
+        prevVisitedLen = visitedLen;
+        prevMissionSetRef = st.missionSystemIds;
+        prevJumpRange = st.shipStats.jumpRangeLy;
+        prevFilterKey = st.filterKey;
+        prevVisibleSystemsRef = st.visibleSystems;
         rebuildMapObjects();
       }
       if (
@@ -688,6 +809,7 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      while (warArrowsGroup.children.length > 0) warArrowsGroup.remove(warArrowsGroup.children[0]);
       disposeGroupChildren(routeGroup);
       disposeGroupChildren(jumpGroup);
       starGeo.dispose();
@@ -699,6 +821,8 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
       capitalRingGeo.dispose();
       wildRingGeo.dispose();
       missionRingGeo.dispose();
+      warShaftGeo.dispose();
+      warConeGeo.dispose();
       starOpaqueMat.dispose();
       starOutRangeMat.dispose();
       starDimMat.dispose();
@@ -710,6 +834,8 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
       capitalRingMat.dispose();
       wildRingMat.dispose();
       missionRingMat.dispose();
+      warRedMat.dispose();
+      warBlueMat.dispose();
       for (const entry of nebulaEntries) {
         entry.mat.dispose();
         entry.tex.dispose();
@@ -737,6 +863,20 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
     [effectiveSelectedSystem, campaign.vassals]
   );
   const selOwner = selOwnership.currentFaction;
+  const selCrisis = useMemo(
+    () => (selOwner ? getFactionCrisisIndex(selOwner.id, campaign) : 0),
+    [
+      selOwner?.id,
+      campaign.systemOwnerOverrides,
+      campaign.galacticFederationActive,
+      campaign.galacticWars,
+      campaign.factionAlliances,
+    ]
+  );
+  const activeTechCategory = useMemo(
+    () => getActiveTechCategory(campaign),
+    [campaign.ships, campaign.activeShipUid, campaign.chosenSpeciesId, campaign.chosenFactionId]
+  );
   const selHostile = getSystemHostileStatus(effectiveSelectedSystem, campaign);
   const selRenown = selOwner ? campaign.factionRenown[selOwner.id] ?? 0 : 0;
   const selTier = selOwner
@@ -751,6 +891,8 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
       campaign.systemOwnerOverrides,
       campaign.factionCommand,
       campaign.galacticFederationActive,
+      campaign.planetOverrides,
+      campaign.missions,
     ]
   );
   const factionCmd = useMemo(() => normalizeFactionCommand(campaign.factionCommand), [campaign.factionCommand]);
@@ -866,8 +1008,9 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
         <div className="text-xs space-y-1.5">
           <div className="flex justify-between items-center gap-2">
             <span className="text-slate-400">Controle</span>
-            <span className="font-medium text-right" style={{ color: selOwnership.displayColor }}>
-              {selOwner ? selOwner.name : 'Espaço Selvagem'}
+            <span className="font-medium text-right inline-flex items-center justify-end gap-2 min-w-0" style={{ color: selOwnership.displayColor }}>
+              {selOwner && <FactionFlag factionId={selOwner.id} color={selOwnership.displayColor} size={24} />}
+              <span className="truncate">{selOwner ? selOwner.name : 'Espaço Selvagem'}</span>
             </span>
           </div>
           {selOwnership.dominatedByLabel && (
@@ -946,7 +1089,7 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
                 </span>
               </div>
               {selOwner && (() => {
-                const crisis = getFactionCrisisIndex(selOwner.id, campaign);
+                const crisis = selCrisis;
                 const crisisFx = getCrisisEffects(crisis);
                 const isMed = crisis >= 2.0;
                 return (
@@ -1023,9 +1166,9 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
           {effectiveSelectedSystem.id !== currentSystem.id && (
             <div className="flex justify-between items-center pt-1 border-t border-slate-800/80 text-xs">
               <span className="text-slate-400 flex items-center gap-1">
-                <Fuel className="w-3.5 h-3.5 text-amber-400" /> Combustível pós-salto
+                <Fuel className={`w-3.5 h-3.5 ${HUD_METRIC_COLORS.fuel.icon}`} /> Combustível pós-salto
               </span>
-              <span className={`font-mono-tabular font-semibold ${campaign.fuel >= fuelCost ? 'text-amber-300' : 'text-rose-400'}`}>
+              <span className={`font-mono-tabular font-semibold ${campaign.fuel >= fuelCost ? HUD_METRIC_COLORS.fuel.text : 'text-rose-400'}`}>
                 {Math.round(campaign.fuel)} → {Math.max(0, Math.round(campaign.fuel - fuelCost))} un.
               </span>
             </div>
@@ -1281,6 +1424,15 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
               <label className="flex items-center gap-2 cursor-pointer text-slate-200">
                 <input
                   type="checkbox"
+                  checked={onlyActiveWars}
+                  onChange={(e) => setOnlyActiveWars(e.target.checked)}
+                  className="accent-rose-400"
+                />
+                <span>Guerras ativas ({campaign.galacticWars.length})</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer text-slate-200">
+                <input
+                  type="checkbox"
                   checked={showFactionAreas}
                   onChange={(e) => setShowFactionAreas(e.target.checked)}
                   className="accent-purple-400"
@@ -1301,6 +1453,7 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
                   setOnlyMission(false);
                   setOnlyRoute(false);
                   setOnlyInRange(false);
+                  setOnlyActiveWars(false);
                   setShowFactionAreas(true);
                 }}
                 className="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[18px] text-slate-300 font-medium cursor-pointer"
@@ -1352,20 +1505,28 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
           ) : (
             <div className="max-h-[min(15.5rem,calc(var(--fit-h)*0.36))] overflow-y-auto space-y-1.5 pr-0.5">
               {selectedSystemResources.map((row) => {
-                const rStyle = RARITY_STYLES[row.resource.rarity] ?? RARITY_STYLES.comum;
+                const meta = getCanonicalItemMeta('resource', row.resource.id, activeTechCategory);
+                const rStyle = RARITY_STYLES[meta.rarity] ?? RARITY_STYLES.comum;
                 return (
                   <div
                     key={row.resource.id}
-                    className={`bg-slate-900/85 border rounded-lg px-2 py-1.5 flex items-center justify-between gap-2 ${rStyle.border}`}
+                    className={`bg-slate-900/85 border rounded-lg px-2 py-1.5 flex items-start justify-between gap-2 ${rStyle.border}`}
                   >
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-start gap-2 min-w-0">
                       <ResourceSprite resourceId={row.resource.id} size={28} />
-                      <div className="min-w-0">
+                      <div className="min-w-0 space-y-0.5">
                         <div className={`text-sm font-semibold truncate ${rStyle.text}`}>
-                          {row.resource.name}
+                          {meta.name}
                         </div>
-                        <div className="text-xs text-slate-400 capitalize">
-                          {row.resource.rarity} · em {row.planetCount} planeta{row.planetCount === 1 ? '' : 's'}
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <RarityBadge rarity={meta.rarity} />
+                          <TechCategoryBadge category={meta.factionStyle} activeCategory={activeTechCategory} compact />
+                        </div>
+                        <div className="text-xs text-slate-300 leading-snug">
+                          {meta.shortDescription}
+                        </div>
+                        <div className="text-xs text-slate-400">
+                          Em {row.planetCount} planeta{row.planetCount === 1 ? '' : 's'}
                         </div>
                       </div>
                     </div>
@@ -1395,8 +1556,14 @@ export const GalacticMapViewport: React.FC<GalacticMapViewportProps> = ({
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full border-2 border-pink-400 ring-1 ring-white/80 inline-block" /> Selecionado</span>
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full border-2 border-emerald-400 inline-block" /> Missão Ativa</span>
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full border-2 border-[#e7d3a1] inline-block" /> Selvagem (anel externo)</span>
+        {onlyActiveWars && (
+          <>
+            <span className="flex items-center gap-1.5"><span className="w-4 h-1.5 rounded-full bg-red-500 inline-block" /> ↔ Guerra Nativa (Prime ↔ Prime)</span>
+            <span className="flex items-center gap-1.5"><span className="w-4 h-1.5 rounded-full bg-blue-500 inline-block" /> ↔ Guerra Conjunta (Prime ↔ Prime)</span>
+          </>
+        )}
         <span className="flex items-center gap-1.5"><Eye className="w-3.5 h-3.5 text-cyan-400" /> {KNOWN_GALAXY_SYSTEMS.length} sistemas · +{KNOWN_GALAXY_SYSTEMS.filter((s) => s.id.startsWith('sys_wild_')).length} selvagens</span>
       </div>
     </div>
   );
-};
+});

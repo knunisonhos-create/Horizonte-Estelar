@@ -145,16 +145,18 @@ import {
 import {
   EXTRACTION_CLASS_LABELS,
   formatJumpRange,
-  getEquipmentMeta,
+  getCanonicalItemMeta,
   getLevelStyle,
+  HUD_METRIC_COLORS,
   PLANET_LEVEL_LABELS,
   RARITY_STYLES,
 } from '../utils/formatting';
 import { CreatureCard } from './CreatureCard';
-import { TechCategoryBadge } from './TechCategoryBadge';
+import { RarityBadge, TechCategoryBadge } from './TechCategoryBadge';
 import {
   CrewPortraitSprite,
   EquipmentSprite,
+  FactionFlag,
   HullSprite,
   PhenomenonSprite,
   PlanetSprite,
@@ -181,8 +183,10 @@ function formatExtractInterval(ratePerSec: number): string {
 }
 
 function ExtractResourceButton({
+  resourceId,
   name,
   rarity,
+  description,
   techCategory,
   activeTechCategory,
   techBonusText,
@@ -197,8 +201,10 @@ function ExtractResourceButton({
   hint,
   onToggle,
 }: {
+  resourceId: string;
   name: string;
   rarity: Rarity;
+  description: string;
   techCategory?: FactionTechStyle;
   activeTechCategory?: FactionTechStyle;
   techBonusText?: string;
@@ -216,7 +222,8 @@ function ExtractResourceButton({
   const tone = RARITY_STYLES[rarity] ?? RARITY_STYLES.comum;
   return (
     <div className={`bg-slate-900/65 border ${active ? 'border-cyan-400/70 shadow-[0_0_16px_rgba(34,211,238,0.15)]' : tone.border} rounded-xl p-2.5`}>
-      <div className="flex items-start gap-2">
+      <div className="flex items-start gap-2.5">
+        <ResourceSprite resourceId={resourceId} size={34} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={`font-semibold ${tone.text}`}>{name}</span>
@@ -233,6 +240,7 @@ function ExtractResourceButton({
               {remaining}/{maxAmount}
             </span>
           </div>
+          {description && <p className="text-xs text-slate-300 mt-1">{description}</p>}
           <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
             <span
               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-xs font-semibold ${
@@ -270,15 +278,6 @@ function ExtractResourceButton({
   );
 }
 
-const RarityBadge: React.FC<{ rarity: Rarity }> = ({ rarity }) => {
-  const st = RARITY_STYLES[rarity] ?? RARITY_STYLES.comum;
-  return (
-    <span className={`inline-flex items-center px-1.5 py-0.5 rounded border text-xs font-semibold capitalize ${st.badge}`}>
-      {st.label}
-    </span>
-  );
-};
-
 function PriceMark({ pct, tone }: { pct: number; tone: 'compra' | 'venda' | 'bonus' }) {
   const n = Math.round(pct);
   const text = formatTablePct(n);
@@ -306,7 +305,6 @@ function MarketRow({
   name,
   nameClass,
   rarity,
-  level,
   techCategory,
   activeTechCategory,
   techBonusText,
@@ -314,6 +312,8 @@ function MarketRow({
   pct,
   tone,
   detail,
+  effect,
+  extraLine,
   action,
   borderClass = 'border-slate-800',
   needed = false,
@@ -323,7 +323,6 @@ function MarketRow({
   name: string;
   nameClass?: string;
   rarity: Rarity;
-  level?: number;
   techCategory?: FactionTechStyle;
   activeTechCategory?: FactionTechStyle;
   techBonusText?: string;
@@ -331,6 +330,8 @@ function MarketRow({
   pct: number;
   tone: 'compra' | 'venda';
   detail: React.ReactNode;
+  effect?: string | null;
+  extraLine?: React.ReactNode;
   action: React.ReactNode;
   borderClass?: string;
   needed?: boolean;
@@ -343,11 +344,6 @@ function MarketRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={`font-semibold text-sm ${nameClass ?? 'text-white'}`}>{name}</span>
-            {level && (
-              <span className="px-1.5 py-0.5 rounded border border-cyan-500/40 bg-cyan-500/15 text-cyan-200 text-xs font-mono-tabular font-semibold">
-                Nv {level}
-              </span>
-            )}
             <RarityBadge rarity={rarity} />
             {techCategory && (
               <TechCategoryBadge
@@ -364,6 +360,14 @@ function MarketRow({
             </span>
           </div>
           <div className="text-sm text-slate-300 leading-snug mt-1">{detail}</div>
+          {effect && (
+            <div className="text-xs text-cyan-300 font-medium leading-snug mt-0.5">
+              [{effect}]
+            </div>
+          )}
+          {extraLine && (
+            <div className="text-xs text-slate-400 leading-snug mt-0.5">{extraLine}</div>
+          )}
           {(needed || footerRight) && (
             <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
               <div>
@@ -743,8 +747,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
 
   const crewCandidates = useMemo(() => {
     if (!planet || planetPopulation.length === 0 || actualLevel < 3) return [];
-    const rng = new SeededRNG(planet.seed + systemMarketCycle * 97);
-    const count = actualLevel === 5 ? 6 : actualLevel === 4 ? 4 : 3;
+    const rng = new SeededRNG(planet.seed + 7919);
     const roles: CrewRole[] = [
       'piloto_navegador',
       'piloto_combate',
@@ -755,26 +758,53 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
       'diplomata',
       'mestre_tripulacao',
     ];
+    const tierSpecs: Array<{
+      rarity: Rarity;
+      minSkill: number;
+      maxSkill: number;
+      minCost: number;
+      maxCost: number;
+      minPlanetLevel: 3 | 4 | 5;
+    }> = [
+      { rarity: 'comum', minSkill: 1, maxSkill: 20, minCost: 100, maxCost: 500, minPlanetLevel: 3 },
+      { rarity: 'incomum', minSkill: 20, maxSkill: 40, minCost: 500, maxCost: 1000, minPlanetLevel: 3 },
+      { rarity: 'raro', minSkill: 40, maxSkill: 60, minCost: 1000, maxCost: 2000, minPlanetLevel: 3 },
+      { rarity: 'épico', minSkill: 60, maxSkill: 80, minCost: 2000, maxCost: 3000, minPlanetLevel: 4 },
+      { rarity: 'lendário', minSkill: 80, maxSkill: 100, minCost: 3000, maxCost: 5000, minPlanetLevel: 5 },
+    ];
+    const firstNames = ['Vael', 'Toren', 'Kira', 'Soren', 'Nyx', 'Dax', 'Mira', 'Zel', 'Orin', 'Luma'];
     const fallbackSpId = ctrlFac?.speciesId ?? planet.speciesId ?? campaign.chosenSpeciesId;
     const list: CrewMember[] = [];
-    for (let i = 0; i < count; i++) {
-      const role = rng.pick(roles);
-      const spId = pickSpeciesFromPopulation(planetPopulation, rng, fallbackSpId);
-      const minSkill = actualLevel === 5 ? 48 : actualLevel === 4 ? 28 : 12;
-      const maxSkill = actualLevel === 5 ? 98 : actualLevel === 4 ? 76 : 55;
-      const skill = rng.int(minSkill, maxSkill);
-      const hireCost = Math.round((80 + skill * 14) * Math.max(0.35, bonuses.supplyCostMult));
-      const firstNames = ['Vael', 'Toren', 'Kira', 'Soren', 'Nyx', 'Dax', 'Mira', 'Zel', 'Orin', 'Luma'];
-      list.push({
-        id: `cand_${planet.id}_${i}_${skill}`,
-        name: `${rng.pick(firstNames)}-${rng.int(10, 99)}`,
-        speciesId: spId,
-        role,
-        skill,
-        hireCost,
-        status: 'ativo',
-      });
+
+    for (const tier of tierSpecs) {
+      for (let slot = 0; slot < 2; slot++) {
+        const role = rng.pick(roles);
+        const spId = pickSpeciesFromPopulation(planetPopulation, rng, fallbackSpId);
+        const skill = rng.int(tier.minSkill, tier.maxSkill);
+        const skillNorm = (skill - tier.minSkill) / Math.max(1, tier.maxSkill - tier.minSkill);
+        const jitter = rng.range(-0.08, 0.08);
+        const costNorm = Math.max(0, Math.min(1, skillNorm + jitter));
+        const rawCost = tier.minCost + costNorm * (tier.maxCost - tier.minCost);
+        const hireCost = Math.max(
+          tier.minCost,
+          Math.min(tier.maxCost, Math.round(rawCost / 5) * 5)
+        );
+        const name = `${rng.pick(firstNames)}-${rng.int(10, 99)}`;
+        if (actualLevel >= tier.minPlanetLevel) {
+          list.push({
+            id: `cand_${planet.id}_${tier.rarity}_${slot}`,
+            name,
+            speciesId: spId,
+            role,
+            skill,
+            rarity: tier.rarity,
+            hireCost,
+            status: 'ativo',
+          });
+        }
+      }
     }
+
     const hiredSet = new Set(campaign.hiredCrewCandidateIds ?? []);
     const crewIdSet = new Set(campaign.crew.map((c) => c.id));
     return list.filter((cand) => !hiredSet.has(cand.id) && !crewIdSet.has(cand.id));
@@ -786,8 +816,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
     campaign.chosenSpeciesId,
     campaign.hiredCrewCandidateIds,
     campaign.crew,
-    bonuses.supplyCostMult,
-    systemMarketCycle,
   ]);
 
   // Phenomenon inspection view (requires traveling to location; meteor fields have pilot-mitigated hull risk)
@@ -800,6 +828,15 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
     );
     const techBlocked = shipMaxTech < phenomenon.minTechTier;
     const reqLevelStyle = getLevelStyle(phenomenon.minTechTier, 'tech');
+    const minTierLabel =
+      phenomenon.minTechTier >= 4
+        ? 'Épico+'
+        : phenomenon.minTechTier === 3
+        ? 'Raro+'
+        : phenomenon.minTechTier === 2
+        ? 'Incomum+'
+        : 'Comum+';
+    const resMeta = res ? getCanonicalItemMeta('resource', res.id, bonuses.activeTechCategory) : null;
     const cargoFree = Math.max(0, shipStats.cargoCapacity - compartmentUsed(campaign, activeShip));
 
     const hasSup = campaign.supplies > 0;
@@ -810,9 +847,9 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
     const meteorRiskPct = Math.max(8, 42 - pilotMitigationPct);
 
     return (
-      <div className="h-full flex flex-col bg-[#090e1a]/96 border-l border-slate-800 text-slate-100 p-3 gap-2.5 overflow-hidden">
+      <div className="h-full flex flex-col bg-[#152036] text-slate-100 p-3 gap-2.5 overflow-hidden">
         {/* Card 1: Identidade & Telemetria do Fenômeno */}
-        <div className="shrink-0 bg-slate-950/95 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+        <div className="shrink-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-xl p-3.5 space-y-2.5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
               <PhenomenonSprite kind={phenomenon.kind} size={50} />
@@ -850,8 +887,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                 Nave posicionada no local
               </div>
             )}
-            <span className={`px-2 py-1 rounded border font-mono-tabular text-xs font-semibold ${reqLevelStyle.badge}`}>
-              Extrator de nave de tecnologia nível {phenomenon.minTechTier} ou superior (sua nave: nível {shipMaxTech})
+            <span className={`px-2 py-1 rounded border text-xs font-semibold ${reqLevelStyle.badge}`}>
+              Extrator de nave {minTierLabel}
             </span>
           </div>
           {phenomenon.kind === 'cometa_errante' && (
@@ -863,28 +900,28 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
             >
               {WEAPONS_BY_ID[activeShip.weaponId ?? '']?.canBombard && (WEAPONS_BY_ID[activeShip.weaponId ?? '']?.attackLevel ?? 0) >= 2
                 ? 'Bombardear o cometa'
-                : 'Bombardear o cometa exige arma de nível dois ou mais'}
+                : 'Bombardear o cometa exige arma Incomum+ com bombardeio'}
             </button>
           )}
         </div>
 
         {/* Card 2 & 3: Recompensa, Risco de Meteoros & Ação */}
         <div className="flex-1 min-h-0 overflow-y-auto bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-3 text-sm">
-          {res ? (
+          {resMeta ? (
             <div className="flex items-center gap-2.5 bg-slate-900/70 border border-slate-800 rounded-lg p-2.5">
-              <ResourceSprite resourceId={res.id} size={38} />
+              <ResourceSprite resourceId={resMeta.id} size={38} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className={`font-semibold text-sm ${RARITY_STYLES[res.rarity].text}`}>{res.name}</span>
-                  <RarityBadge rarity={res.rarity} />
+                  <span className={`font-semibold text-sm ${RARITY_STYLES[resMeta.rarity].text}`}>{resMeta.name}</span>
+                  <RarityBadge rarity={resMeta.rarity} />
                   <TechCategoryBadge
-                    category={res.factionStyle}
+                    category={resMeta.factionStyle}
                     activeCategory={bonuses.activeTechCategory}
                     compact
                   />
-                  <span className="text-xs font-mono-tabular text-amber-300">~{res.basePrice} créditos por unidade</span>
+                  <span className="text-xs font-mono-tabular text-amber-300">~{resMeta.price} cr/un.</span>
                 </div>
-                <p className="text-sm text-slate-400 mt-0.5">{res.description}</p>
+                <p className="text-sm text-slate-300 mt-0.5">{resMeta.shortDescription}</p>
               </div>
             </div>
           ) : (
@@ -900,7 +937,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
             </div>
             <div className="flex items-center justify-between bg-slate-900/60 rounded-lg px-2.5 py-2">
               <span className="text-slate-400">Compartimento</span>
-              <span className="font-mono-tabular font-semibold text-cyan-300">{cargoFree} unidades</span>
+              <span className={`font-mono-tabular font-semibold ${HUD_METRIC_COLORS.cargo.text}`}>{cargoFree} unidades</span>
             </div>
           </div>
 
@@ -939,7 +976,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
               : remaining <= 0
               ? 'Fenômeno Esgotado'
               : techBlocked
-              ? `Requer Extrator Nível ${phenomenon.minTechTier}+`
+              ? `Requer Extrator ${minTierLabel}`
               : phenomenon.kind === 'destrocos_nave'
               ? 'Saquear Destroços & Resgatar Sobreviventes'
               : phenomenon.kind === 'buraco_negro'
@@ -1276,7 +1313,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
   const showMainTwoCards = activeAction === null;
 
   return (
-    <div className="h-full flex flex-col bg-[#090e1a]/96 border-l border-slate-800 text-slate-100 p-3 gap-3 overflow-hidden">
+    <div className="h-full flex flex-col bg-[#152036] text-slate-100 p-3 gap-3 overflow-hidden">
       {showMainTwoCards ? (
         <>
           {/* ========================================================================
@@ -1285,8 +1322,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
           <section
             data-tutorial-id="planet-info-card"
             className={`flex-1 min-h-0 flex flex-col relative overflow-hidden rounded-xl border ${
-              actualLevel === -1 ? 'border-orange-500/60' : 'border-slate-700/80'
-            } bg-slate-950 shadow-lg`}
+              actualLevel === -1 ? 'border-orange-500/60' : 'border-slate-600/60'
+            } bg-[#1b2944] shadow-lg`}
           >
             <div className="relative flex-1 min-h-0 overflow-y-auto">
               <div className="relative min-h-full flex flex-col justify-between">
@@ -1353,14 +1390,23 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                           <h2 className="font-display text-2xl font-bold text-white leading-tight truncate">{planet.name}</h2>
                           <span
-                            className="text-[18px] font-semibold"
+                            className="text-[18px] font-semibold inline-flex items-center gap-2 min-w-0"
                             style={{ color: ctrlOwnership?.displayColor ?? ctrlFac?.color ?? '#cbd5e1' }}
                           >
-                            {ctrlFac
-                              ? `${ctrlFac.name} (${SPECIES_BY_ID[ctrlFac.speciesId]?.name}) · ${
-                                  isConservativeFac ? 'Conservadora' : 'Integradora'
-                                }`
-                              : 'Espaço Selvagem (Sem Facção)'}
+                            {ctrlFac && (
+                              <FactionFlag
+                                factionId={ctrlFac.id}
+                                color={ctrlOwnership?.displayColor ?? ctrlFac.color}
+                                size={26}
+                              />
+                            )}
+                            <span>
+                              {ctrlFac
+                                ? `${ctrlFac.name} (${SPECIES_BY_ID[ctrlFac.speciesId]?.name}) · ${
+                                    isConservativeFac ? 'Conservadora' : 'Integradora'
+                                  }`
+                                : 'Espaço Selvagem (Sem Facção)'}
+                            </span>
                           </span>
                           {ctrlOwnership?.dominatedByLabel && (
                             <span
@@ -1692,7 +1738,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
           <section
             data-tutorial-id="planet-body-area"
             data-tutorial-scroll="planet-body"
-            className="flex-1 min-h-0 overflow-y-auto bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-3.5 text-sm"
+            className="flex-1 min-h-0 overflow-y-auto bg-[#1b2944]/95 border border-slate-600/60 rounded-xl p-3.5 space-y-3.5 text-sm"
           >
             {!isScanned ? (
               <div className="space-y-3 text-slate-300">
@@ -1842,25 +1888,27 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                     }
                     const res = RESOURCES_BY_ID[dep.resourceId];
                     if (!res) return null;
-                    const rStyle = RARITY_STYLES[res.rarity];
+                    const resMeta = getCanonicalItemMeta('resource', res.id, bonuses.activeTechCategory);
+                    const rStyle = RARITY_STYLES[resMeta.rarity];
                     const pctLeft = dep.maxAmount > 0 ? Math.round((dep.remaining / dep.maxAmount) * 100) : 0;
                     return (
                       <div
                         key={dep.id}
-                        className={`p-2.5 rounded-xl border bg-slate-900/75 ${rStyle.border} flex items-center gap-2.5`}
+                        className={`p-2.5 rounded-xl border bg-slate-900/75 ${rStyle.border} flex items-start gap-2.5`}
                       >
-                        <ResourceSprite resourceId={res.id} size={34} />
+                        <ResourceSprite resourceId={resMeta.id} size={34} />
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1">
-                            <span className={`font-semibold text-sm ${rStyle.text}`}>{res.name}</span>
-                            <RarityBadge rarity={res.rarity} />
+                            <span className={`font-semibold text-sm ${rStyle.text}`}>{resMeta.name}</span>
+                            <RarityBadge rarity={resMeta.rarity} />
                             <TechCategoryBadge
-                              category={res.factionStyle}
+                              category={resMeta.factionStyle}
                               activeCategory={bonuses.activeTechCategory}
                               bonusText="+15% ext."
                               compact
                             />
                           </div>
+                          <p className="text-xs text-slate-300 leading-snug">{resMeta.shortDescription}</p>
                           <div className="text-xs text-slate-400">
                             {EXTRACTION_CLASS_LABELS[res.extractionClass]} ·{' '}
                             <strong className={`font-mono-tabular ${dep.remaining > 0 ? 'text-white' : 'text-rose-400'}`}>
@@ -2043,7 +2091,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                               {is100
                                 ? '-100% ✓'
                                 : hasPartial
-                                ? `-${td.reductionPct}%${td.suitLevel ? ` Nv${td.suitLevel}` : ''}`
+                                ? `-${td.reductionPct}%${td.suitRarity ? ` · ${RARITY_STYLES[td.suitRarity].label}` : ''}`
                                 : '0% ⚠️'}
                             </span>
                           </div>
@@ -2319,7 +2367,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                               {is100
                                 ? '-100% ✓'
                                 : hasPartial
-                                ? `-${td.reductionPct}%${td.suitLevel ? ` Nv${td.suitLevel}` : ''}`
+                                ? `-${td.reductionPct}%${td.suitRarity ? ` · ${RARITY_STYLES[td.suitRarity].label}` : ''}`
                                 : '0% ⚠️'}
                             </span>
                           </div>
@@ -2374,12 +2422,15 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         const active = miningTargetId === d.id;
                         const noTool = atmoExtractors.length === 0;
                         const empty = d.remaining <= 0;
+                        const resMeta = getCanonicalItemMeta('resource', r.id, bonuses.activeTechCategory);
                         return (
                           <ExtractResourceButton
                             key={d.id}
-                            name={r.name}
-                            rarity={r.rarity}
-                            techCategory={r.factionStyle}
+                            resourceId={resMeta.id}
+                            name={resMeta.name}
+                            rarity={resMeta.rarity}
+                            description={resMeta.shortDescription}
+                            techCategory={resMeta.factionStyle}
                             activeTechCategory={bonuses.activeTechCategory}
                             techBonusText="+15% ext."
                             requiredExtractorLabel={EXTRACTION_CLASS_LABELS[r.extractionClass]}
@@ -2509,7 +2560,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                               {is100
                                 ? '-100% ✓'
                                 : hasPartial
-                                ? `-${td.reductionPct}%${td.suitLevel ? ` Nv${td.suitLevel}` : ''}`
+                                ? `-${td.reductionPct}%${td.suitRarity ? ` · ${RARITY_STYLES[td.suitRarity].label}` : ''}`
                                 : '0% ⚠️'}
                             </span>
                           </div>
@@ -2575,12 +2626,15 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         const empty = d.remaining <= 0;
                         const noTool = shipTools.length === 0 || rate <= 0;
                         const reqLabel = EXTRACTION_CLASS_LABELS[r.extractionClass];
+                        const resMeta = getCanonicalItemMeta('resource', r.id, bonuses.activeTechCategory);
                         return (
                           <ExtractResourceButton
                             key={d.id}
-                            name={r.name}
-                            rarity={r.rarity}
-                            techCategory={r.factionStyle}
+                            resourceId={resMeta.id}
+                            name={resMeta.name}
+                            rarity={resMeta.rarity}
+                            description={resMeta.shortDescription}
+                            techCategory={resMeta.factionStyle}
                             activeTechCategory={bonuses.activeTechCategory}
                             techBonusText="+15% ext."
                             requiredExtractorLabel={reqLabel}
@@ -2640,18 +2694,21 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
               <div className="space-y-3">
                 <div className="space-y-1">
                   <label className="text-xs text-slate-300 font-semibold">Facção Honrada para Posse:</label>
-                  <select
-                    value={chosenHqFactionId}
-                    onChange={(e) => setSelectedHqFactionId(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-                  >
-                    {honoredFactions.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.name} (Reputação: {campaign.factionRenown[f.id] ?? 0} ·{' '}
-                        {getRenownTierName(campaign.factionRenown[f.id] ?? 0, campaign.formalAlliances.includes(f.id))})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center gap-2">
+                    {chosenHqFactionId && <FactionFlag factionId={chosenHqFactionId} size={32} />}
+                    <select
+                      value={chosenHqFactionId}
+                      onChange={(e) => setSelectedHqFactionId(e.target.value)}
+                      className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
+                    >
+                      {honoredFactions.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name} (Reputação: {campaign.factionRenown[f.id] ?? 0} ·{' '}
+                          {getRenownTierName(campaign.factionRenown[f.id] ?? 0, campaign.formalAlliances.includes(f.id))})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap gap-1.5 text-xs">
@@ -2907,7 +2964,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         )}
                       </div>
                       <span className="font-mono-tabular text-xs text-slate-300">
-                        Compartimento livre: <strong className="text-cyan-300">{cargoFree} unidades</strong>
+                        Compartimento livre: <strong className={HUD_METRIC_COLORS.cargo.text}>{cargoFree} unidades</strong>
                       </span>
                     </div>
 
@@ -2923,7 +2980,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         <div className="text-slate-500 italic text-sm">Nenhum recurso no compartimento de carga.</div>
                       ) : (
                         sellResources.map(({ cargo: c, res }) => {
-                          const rStyle = RARITY_STYLES[res.rarity];
+                          const resMeta = getCanonicalItemMeta('resource', res.id, bonuses.activeTechCategory);
+                          const rStyle = RARITY_STYLES[resMeta.rarity];
                           const band = resourceSupplyBand(res.id, planet.id, system.planets);
                           const already = campaign.planetSales?.[planet.id]?.[res.id] ?? 0;
                           const resSellBonus =
@@ -2943,11 +3001,11 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                           return (
                             <MarketRow
                               key={c.resourceId}
-                              icon={<ResourceSprite resourceId={res.id} size={34} />}
-                              name={res.name}
+                              icon={<ResourceSprite resourceId={resMeta.id} size={34} />}
+                              name={resMeta.name}
                               nameClass={rStyle.text}
-                              rarity={res.rarity}
-                              techCategory={res.factionStyle}
+                              rarity={resMeta.rarity}
+                              techCategory={resMeta.factionStyle}
                               activeTechCategory={bonuses.activeTechCategory}
                               techBonusText="+15% venda"
                               qty={c.qty}
@@ -2955,7 +3013,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                               tone="venda"
                               borderClass={rStyle.border}
                               needed={neededResources.has(res.id)}
-                              detail={res.description}
+                              detail={resMeta.shortDescription}
+                              effect={resMeta.mechanicalEffect}
                               action={
                                 <span className="inline-flex gap-1">
                                   <button
@@ -2996,6 +3055,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         heldConsumables.map(([id, qty]) => {
                           const con = CONSUMABLES_BY_ID[id];
                           if (!con) return null;
+                          const conMeta = getCanonicalItemMeta('consumable', con.id, bonuses.activeTechCategory);
+                          const rStyle = RARITY_STYLES[conMeta.rarity];
                           const table = con.id === 'mantimentos' ? 1 : con.price;
                           const buyRef = Math.max(1, Math.round(table * marketBuyMult));
                           const rawSell = Math.max(
@@ -3008,16 +3069,19 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                           return (
                             <MarketRow
                               key={id}
-                              icon={<EquipmentSprite category="consumable" itemId={con.id} size={32} />}
-                              name={con.name}
-                              rarity={con.rarity ?? 'comum'}
-                              techCategory={con.factionStyle}
+                              icon={<EquipmentSprite category="consumable" itemId={conMeta.id} size={32} />}
+                              name={conMeta.name}
+                              nameClass={rStyle.text}
+                              rarity={conMeta.rarity}
+                              techCategory={conMeta.factionStyle}
                               activeTechCategory={bonuses.activeTechCategory}
                               techBonusText="+35% efeito"
                               qty={qty}
                               pct={pct}
                               tone="venda"
-                              detail={con.description}
+                              borderClass={rStyle.border}
+                              detail={conMeta.shortDescription}
+                              effect={conMeta.mechanicalEffect}
                               action={
                                 <span className="inline-flex gap-1">
                                   <button
@@ -3061,7 +3125,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                             <div className="text-slate-500 italic text-sm">{catDef.emptyText}</div>
                           ) : (
                             groups.map((grp) => {
-                              const meta = getEquipmentMeta(grp.category, grp.itemId, bonuses.activeTechCategory);
+                              const meta = getCanonicalItemMeta(grp.category, grp.itemId, bonuses.activeTechCategory);
                               const rStyle = RARITY_STYLES[meta.rarity];
                               const tablePrice = getEquipTablePrice(grp.category, grp.itemId);
                               const styleDiscount = isFactionMatch(meta.factionStyle) ? 0.85 : 1.0;
@@ -3087,12 +3151,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                                   pct={pct}
                                   tone="venda"
                                   borderClass={rStyle.border}
-                                  detail={
-                                    <>
-                                      <span className="font-mono-tabular text-cyan-300/90">{meta.statsLine}</span>
-                                      {meta.description ? ` — ${meta.description}` : ''}
-                                    </>
-                                  }
+                                  detail={meta.shortDescription}
+                                  effect={meta.mechanicalEffect}
                                   action={
                                     <span className="inline-flex gap-1">
                                       <button
@@ -3137,6 +3197,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         spareShips.map((s) => {
                           const hd = HULLS_BY_ID[s.hullId] ?? HULLS[0];
                           if (!hd) return null;
+                          const hullMeta = getCanonicalItemMeta('hull', hd.id, bonuses.activeTechCategory);
+                          const rStyle = RARITY_STYLES[hullMeta.rarity];
                           const hullBuyRef = Math.round(hd.price * marketBuyMult);
                           const rawSell = Math.round(
                             hd.price * 0.72 * (1 + bonuses.tradePriceBonus + fedSellBonus) * conflictInf * factionCrisisFx.exportMult
@@ -3149,17 +3211,29 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                           return (
                             <div
                               key={s.uid}
-                              className="flex items-center justify-between bg-slate-900/70 border border-slate-800 rounded-xl p-2 gap-2.5"
+                              className={`flex items-start justify-between bg-slate-900/70 border ${rStyle.border} rounded-xl p-2.5 gap-2.5`}
                             >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <HullSprite hullId={s.hullId} size={34} />
-                                <div className="min-w-0">
-                                  <div className="font-medium text-sm text-white truncate">
-                                    {s.customName} ({hd.name})
-                                  </div>
-                                  <div className="text-xs text-slate-300">
+                              <div className="flex items-start gap-2.5 min-w-0">
+                                <HullSprite hullId={s.hullId} size={36} />
+                                <div className="min-w-0 space-y-0.5">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className={`font-semibold text-sm ${rStyle.text}`}>
+                                      {s.customName} ({hullMeta.name})
+                                    </span>
+                                    <RarityBadge rarity={hullMeta.rarity} />
+                                    <TechCategoryBadge
+                                      category={hullMeta.factionStyle}
+                                      activeCategory={bonuses.activeTechCategory}
+                                      compact
+                                    />
                                     <PriceMark pct={pct} tone="venda" />
                                   </div>
+                                  <div className="text-sm text-slate-300 leading-snug">{hullMeta.shortDescription}</div>
+                                  {hullMeta.mechanicalEffect && (
+                                    <div className="text-xs text-cyan-300 font-medium leading-snug">
+                                      [{hullMeta.mechanicalEffect}]
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                               <button
@@ -3296,7 +3370,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         )}
                       </div>
                       <span className="font-mono-tabular text-xs text-slate-300">
-                        Compartimento livre: <strong className="text-cyan-300">{cargoFree} unidades</strong>
+                        Compartimento livre: <strong className={HUD_METRIC_COLORS.cargo.text}>{cargoFree} unidades</strong>
                       </span>
                     </div>
 
@@ -3314,7 +3388,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         resourceRows.map((row) => {
                           const res = RESOURCES_BY_ID[row.id];
                           if (!res) return null;
-                          const rStyle = RARITY_STYLES[res.rarity];
+                          const resMeta = getCanonicalItemMeta('resource', res.id, bonuses.activeTechCategory);
+                          const rStyle = RARITY_STYLES[resMeta.rarity];
                           const maxStock = Math.max(
                             1,
                             Math.floor(planetResourceMaxStock(res.rarity, row.band) * factionCrisisFx.productionMult)
@@ -3334,11 +3409,11 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                           return (
                             <MarketRow
                               key={row.id}
-                              icon={<ResourceSprite resourceId={res.id} size={34} />}
-                              name={res.name}
+                              icon={<ResourceSprite resourceId={resMeta.id} size={34} />}
+                              name={resMeta.name}
                               nameClass={rStyle.text}
-                              rarity={res.rarity}
-                              techCategory={res.factionStyle}
+                              rarity={resMeta.rarity}
+                              techCategory={resMeta.factionStyle}
                               activeTechCategory={bonuses.activeTechCategory}
                               techBonusText="-10% compra"
                               qty={ownedInCargo}
@@ -3355,7 +3430,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                                   Estoque disponível ({remainingStock})
                                 </span>
                               }
-                              detail={res.description}
+                              detail={resMeta.shortDescription}
+                              effect={resMeta.mechanicalEffect}
                               action={
                                 <button
                                   type="button"
@@ -3381,6 +3457,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                       onToggle={() => toggleTradeSection('buy_suprimentos')}
                     >
                       {accessibleConsumables.map((con) => {
+                        const conMeta = getCanonicalItemMeta('consumable', con.id, bonuses.activeTechCategory);
+                        const rStyle = RARITY_STYLES[conMeta.rarity];
                         const table = con.id === 'mantimentos' ? 1 : con.price;
                         const p = Math.max(1, Math.round(table * marketBuyMult));
                         const owned = campaign.consumables[con.id] ?? 0;
@@ -3388,22 +3466,24 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         const stockKey = consumableStockKey(con.id);
                         const purchased = campaign.planetPurchases?.[planet.id]?.[stockKey] ?? 0;
                         const remainingStock = planetConsumableRemainingStock(
-                          con.rarity ?? 'comum',
+                          conMeta.rarity,
                           planetTech,
                           purchased
                         );
                         return (
                           <MarketRow
                             key={con.id}
-                            icon={<EquipmentSprite category="consumable" itemId={con.id} size={32} />}
-                            name={con.name}
-                            rarity={con.rarity ?? 'comum'}
-                            techCategory={con.factionStyle}
+                            icon={<EquipmentSprite category="consumable" itemId={conMeta.id} size={32} />}
+                            name={conMeta.name}
+                            nameClass={rStyle.text}
+                            rarity={conMeta.rarity}
+                            techCategory={conMeta.factionStyle}
                             activeTechCategory={bonuses.activeTechCategory}
                             techBonusText="+35% efeito"
                             qty={owned}
                             pct={pct}
                             tone="compra"
+                            borderClass={rStyle.border}
                             footerRight={
                               <span
                                 className={`font-mono-tabular ${
@@ -3413,7 +3493,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                                 Estoque disponível ({remainingStock})
                               </span>
                             }
-                            detail={con.description}
+                            detail={conMeta.shortDescription}
+                            effect={conMeta.mechanicalEffect}
                             action={
                               <button
                                 type="button"
@@ -3445,7 +3526,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                           </div>
                         ) : (
                           grp.items.map((item) => {
-                            const meta = getEquipmentMeta(grp.cat, item.id, bonuses.activeTechCategory);
+                            const meta = getCanonicalItemMeta(grp.cat, item.id, bonuses.activeTechCategory);
                             const rStyle = RARITY_STYLES[meta.rarity];
                             const styleDiscount = isFactionMatch((item as { factionStyle?: string }).factionStyle)
                               ? 0.85
@@ -3544,7 +3625,6 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                                 name={meta.name}
                                 nameClass={rStyle.text}
                                 rarity={meta.rarity}
-                                level={meta.level}
                                 techCategory={meta.factionStyle}
                                 activeTechCategory={bonuses.activeTechCategory}
                                 techBonusText={equipBonusText}
@@ -3561,15 +3641,18 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                                     Estoque disponível ({remainingEquipStock})
                                   </span>
                                 }
-                                detail={
-                                  <>
-                                    <span className="font-mono-tabular text-cyan-300/90">{meta.statsLine}</span>
-                                    {crewMaintCost > 0 && (
-                                      <span className="font-mono-tabular text-amber-300"> · Manut.: {crewMaintCost} cr/ciclo</span>
-                                    )}
-                                    {deltaHint ? ` · ${deltaHint.replace(/^[+-]/, '')}` : ''}
-                                    {meta.description ? ` — ${meta.description}` : ''}
-                                  </>
+                                detail={meta.shortDescription}
+                                effect={meta.mechanicalEffect}
+                                extraLine={
+                                  crewMaintCost > 0 || deltaHint ? (
+                                    <>
+                                      {crewMaintCost > 0 && (
+                                        <span className="font-mono-tabular text-amber-300">Manut.: {crewMaintCost} cr/ciclo</span>
+                                      )}
+                                      {crewMaintCost > 0 && deltaHint ? ' · ' : ''}
+                                      {deltaHint ?? ''}
+                                    </>
+                                  ) : undefined
                                 }
                                 action={
                                   <button
@@ -3668,8 +3751,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                           const hasAllResources = bp.requiredResources.every(
                             (req) => (campaign.cargo.find((c) => c.resourceId === req.resourceId)?.qty ?? 0) >= req.qty
                           );
-                          const targetMeta = getEquipmentMeta(bp.targetCategory === 'hull' ? 'hull' : bp.targetCategory, bp.targetId);
-                          const rStyle = RARITY_STYLES[targetMeta.rarity];
+                          const bpMeta = getCanonicalItemMeta('blueprint', bp.id, bonuses.activeTechCategory);
+                          const rStyle = RARITY_STYLES[bpMeta.rarity];
                           return (
                             <div
                               key={bp.id}
@@ -3684,16 +3767,20 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                                   />
                                   <div className="space-y-0.5 min-w-0">
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                      <span className={`font-semibold text-sm ${rStyle.text}`}>{bp.name}</span>
-                                      <RarityBadge rarity={targetMeta.rarity} />
+                                      <span className={`font-semibold text-sm ${rStyle.text}`}>{bpMeta.name}</span>
+                                      <RarityBadge rarity={bpMeta.rarity} />
                                       <TechCategoryBadge
-                                        category={bp.factionStyle}
+                                        category={bpMeta.factionStyle}
                                         activeCategory={bonuses.activeTechCategory}
                                         compact
                                       />
                                     </div>
-                                    <div className="text-xs font-mono-tabular text-cyan-300">{targetMeta.statsLine}</div>
-                                    <div className="text-sm text-slate-300">{bp.description}</div>
+                                    <div className="text-sm text-slate-300 leading-snug">{bpMeta.shortDescription}</div>
+                                    {bpMeta.mechanicalEffect && (
+                                      <div className="text-xs text-cyan-300 font-medium leading-snug">
+                                        [{bpMeta.mechanicalEffect}]
+                                      </div>
+                                    )}
                                     {!owned && (
                                       <div className={`text-xs font-mono-tabular ${bpStock > 0 ? 'text-slate-400' : 'text-rose-400'}`}>
                                         Estoque disponível ({bpStock})
@@ -3762,8 +3849,9 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         </div>
                       ) : (
                         shipyardHulls.map((h) => {
+                          const hullMeta = getCanonicalItemMeta('hull', h.id, bonuses.activeTechCategory);
                           const hullPrice = Math.round(h.price * marketBuyMult);
-                          const rStyle = RARITY_STYLES[h.rarity];
+                          const rStyle = RARITY_STYLES[hullMeta.rarity];
                           const hullFac = h.factionExclusiveId ? FACTIONS_BY_ID[h.factionExclusiveId] : undefined;
                           const switchesFaction = Boolean(hullFac && hullFac.id !== campaign.chosenFactionId);
                           const hStockKey = hullStockKey(h.id);
@@ -3779,10 +3867,10 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                                 <HullSprite hullId={h.id} size={40} colorOverride={h.color} />
                                 <div className="space-y-0.5 min-w-0">
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className={`font-semibold text-sm ${rStyle.text}`}>{h.name}</span>
-                                    <RarityBadge rarity={h.rarity} />
+                                    <span className={`font-semibold text-sm ${rStyle.text}`}>{hullMeta.name}</span>
+                                    <RarityBadge rarity={hullMeta.rarity} />
                                     <TechCategoryBadge
-                                      category={h.factionStyle}
+                                      category={hullMeta.factionStyle}
                                       activeCategory={bonuses.activeTechCategory}
                                       bonusText="+10% Casco"
                                       compact
@@ -3791,25 +3879,24 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                                     <PriceMark pct={tableDeltaPct(hullPrice, h.price)} tone="compra" />
                                     {hullFac && (
                                       <span
-                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-xs font-semibold"
+                                        className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded border text-xs font-semibold"
                                         style={{
                                           color: hullFac.color,
                                           borderColor: `${hullFac.color}66`,
                                           backgroundColor: `${hullFac.color}1a`,
                                         }}
                                       >
-                                        <Flag className="w-3 h-3" />
+                                        <FactionFlag factionId={hullFac.id} size={18} showEmblemBadge={false} />
                                         {hullFac.name}
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-xs font-mono-tabular text-cyan-300">
-                                    Casco {h.maxHull} · Blind. {h.armor} · Vel. {h.speed} · Comb. {h.fuelCapacity} · Compartimento {h.cargoCapacity}
-                                  </div>
-                                  <div className="text-xs font-mono-tabular text-slate-400">
-                                    Slots: Arma {h.weaponSlots} · Esc. {h.defenseSlots} · Ext. {getMaxShipExtractors(h)} · Util. {h.utilitySlots} · Trip. {h.activeCrewPosts}+{h.reserveQuarters}
-                                  </div>
-                                  <div className="text-sm text-slate-300">{h.description}</div>
+                                  <div className="text-sm text-slate-300 leading-snug">{hullMeta.shortDescription}</div>
+                                  {hullMeta.mechanicalEffect && (
+                                    <div className="text-xs text-cyan-300 font-medium leading-snug">
+                                      [{hullMeta.mechanicalEffect}]
+                                    </div>
+                                  )}
                                   <div className={`text-xs font-mono-tabular ${remainingHullStock > 0 ? 'text-slate-400' : 'text-rose-400'}`}>
                                     Estoque disponível ({remainingHullStock})
                                   </div>
@@ -3850,6 +3937,8 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                         spareShips.map((s) => {
                           const hd = HULLS_BY_ID[s.hullId] ?? HULLS[0];
                           if (!hd) return null;
+                          const hullMeta = getCanonicalItemMeta('hull', hd.id, bonuses.activeTechCategory);
+                          const rStyle = RARITY_STYLES[hullMeta.rarity];
                           const hullBuyRef = Math.round(hd.price * marketBuyMult);
                           const rawSell = Math.round(
                             hd.price * 0.72 * (1 + bonuses.tradePriceBonus + fedSellBonus) * conflictInf * factionCrisisFx.exportMult
@@ -3862,17 +3951,29 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                           return (
                             <div
                               key={s.uid}
-                              className="flex items-center justify-between bg-slate-900/70 border border-slate-800 rounded-xl p-2 gap-2.5"
+                              className={`flex items-start justify-between bg-slate-900/70 border ${rStyle.border} rounded-xl p-2.5 gap-2.5`}
                             >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <HullSprite hullId={s.hullId} size={34} />
-                                <div className="min-w-0">
-                                  <div className="font-medium text-sm text-white truncate">
-                                    {s.customName} ({hd.name})
-                                  </div>
-                                  <div className="text-xs text-slate-300">
+                              <div className="flex items-start gap-2.5 min-w-0">
+                                <HullSprite hullId={s.hullId} size={36} />
+                                <div className="min-w-0 space-y-0.5">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className={`font-semibold text-sm ${rStyle.text}`}>
+                                      {s.customName} ({hullMeta.name})
+                                    </span>
+                                    <RarityBadge rarity={hullMeta.rarity} />
+                                    <TechCategoryBadge
+                                      category={hullMeta.factionStyle}
+                                      activeCategory={bonuses.activeTechCategory}
+                                      compact
+                                    />
                                     <PriceMark pct={pct} tone="venda" />
                                   </div>
+                                  <div className="text-sm text-slate-300 leading-snug">{hullMeta.shortDescription}</div>
+                                  {hullMeta.mechanicalEffect && (
+                                    <div className="text-xs text-cyan-300 font-medium leading-snug">
+                                      [{hullMeta.mechanicalEffect}]
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                               <button
@@ -4104,12 +4205,12 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                   <div className="text-sm text-slate-400 leading-relaxed pb-1">
                     Ativos: <strong className="text-white">{campaign.crew.filter((c) => c.status === 'ativo').length}/{hullDef.activeCrewPosts}</strong> ·
                     Reserva: <strong className="text-white">{campaign.crew.filter((c) => c.status === 'reserva').length}/{hullDef.reserveQuarters}</strong> ·
-                    Cada membro na reserva dá <strong className="text-emerald-400">+5%</strong> ao especialista ativo da função.
+                    Cada membro na reserva dá <strong className="text-emerald-400">+5%</strong> ao especialista ativo da função. Candidatos fixos deste porto (não reiniciam no ciclo).
                   </div>
 
                   {crewCandidates.length === 0 ? (
                     <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-3 text-center text-sm text-slate-400 italic">
-                      Todos os candidatos disponíveis neste porto já foram contratados. Novos tripulantes chegarão no próximo turno orbital.
+                      Todos os candidatos disponíveis neste porto já foram contratados. Os tripulantes não são renovados por ciclo; procure outros tipos em outros planetas.
                     </div>
                   ) : (
                     crewCandidates.map((cand) => {
@@ -4119,7 +4220,27 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                       const canTakeActive = !activeInRole && activeCount < hullDef.activeCrewPosts;
                       const canTakeReserve = reserveCount < hullDef.reserveQuarters;
                       const canHire = (canTakeActive || canTakeReserve) && campaign.credits >= cand.hireCost;
-                      const skillTier = cand.skill >= 80 ? 5 : cand.skill >= 60 ? 4 : cand.skill >= 40 ? 3 : cand.skill >= 20 ? 2 : 1;
+                      const candRarity: Rarity =
+                        cand.rarity ??
+                        (cand.skill >= 80
+                          ? 'lendário'
+                          : cand.skill >= 60
+                          ? 'épico'
+                          : cand.skill >= 40
+                          ? 'raro'
+                          : cand.skill >= 20
+                          ? 'incomum'
+                          : 'comum');
+                      const skillTier =
+                        candRarity === 'lendário'
+                          ? 5
+                          : candRarity === 'épico'
+                          ? 4
+                          : candRarity === 'raro'
+                          ? 3
+                          : candRarity === 'incomum'
+                          ? 2
+                          : 1;
                       const candSpecies = SPECIES_BY_ID[cand.speciesId];
                       const candLifeForm = candSpecies ? LIFE_FORMS_BY_ID[candSpecies.lifeFormId] : undefined;
 
@@ -4133,6 +4254,7 @@ export const PlanetPanel: React.FC<PlanetPanelProps> = ({
                             <div className="space-y-0.5 min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="font-semibold text-sm text-white">{cand.name}</span>
+                                <RarityBadge rarity={candRarity} />
                                 <span className="text-xs text-cyan-300 font-medium">{ROLE_LABELS[cand.role].label}</span>
                                 <span className={`px-1.5 py-0.5 rounded border text-xs font-mono-tabular ${getLevelStyle(skillTier, 'tech').badge}`}>
                                   Perícia {cand.skill}

@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Navigation, Orbit, Radar } from 'lucide-react';
+import { Navigation, Orbit, Radar, Sparkles } from 'lucide-react';
 import type {
   ActiveEnemy,
   Mission,
@@ -35,16 +35,19 @@ export interface SolarSystemViewportProps {
   system: StarSystemFull;
   campaign: PlayerCampaignState;
   timeScale: number;
+  paused?: boolean;
   selectedPlanetId: string | null;
   planetFocusNonce?: number;
   planetTravelNonce?: number;
   selectedPhenomenonId: string | null;
+  phenomenonFocusNonce?: number;
   rightPanelOpen: boolean;
   rightPanelHalfScreen?: boolean;
   realtimeLight?: boolean;
   travelTargetPlanetId: string | null;
   travelTargetPhenomenonId: string | null;
   approachedPlanetId?: string | null;
+  atPhenomenonId?: string | null;
   scanningPlanet?: { planetId: string; progress: number } | null;
   hideFloatingPlanetAction?: boolean;
   miningTargetId: string | null;
@@ -79,6 +82,8 @@ export interface SolarSystemViewportProps {
   onArrivedAtPlanetApproach?: (planetId: string) => void;
   onLeavePlanetApproach?: () => void;
   onStartPlanetTravel?: (planetId: string) => void;
+  onStartPhenomenonTravel?: (phenId: string) => void;
+  onOpenPhenomenonPanel?: (phenId: string) => void;
   onStartPlanetScan?: (planetId: string) => void;
   onEnterPlanetOrbit?: (planetId: string) => void;
   onArrivedAtPlanetOrbit: (planetId: string) => void;
@@ -391,6 +396,782 @@ function buildShatteredPlanet(radius: number, seed: number, maxAnisotropy: numbe
   return ruin;
 }
 
+interface CometNucleusTextures {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  emissiveMap: THREE.CanvasTexture;
+}
+
+interface CometVisualData {
+  nucleusGroup: THREE.Group;
+  tailGroup: THREE.Group;
+  comaSprites: Array<{ sprite: THREE.Sprite; baseScale: number; baseOpacity: number; phase: number }>;
+  lastTailAngle: number;
+}
+
+interface BlackHoleVisualData {
+  root: THREE.Group;
+  photonMat: THREE.ShaderMaterial;
+  diskMat: THREE.ShaderMaterial;
+  lensMat: THREE.ShaderMaterial;
+  lensPlane: THREE.Mesh;
+  jetGroup: THREE.Group | null;
+  haloSprites: Array<{ sprite: THREE.Sprite; baseScale: number; baseOpacity: number; phase: number }>;
+}
+
+const cometNucleusTexCache = new Map<number, CometNucleusTextures>();
+let cometIonTailTexCache: THREE.CanvasTexture | null = null;
+let cometDustTailTexCache: THREE.CanvasTexture | null = null;
+
+function getCometNucleusTextures(seed: number, maxAnisotropy: number): CometNucleusTextures {
+  const variant = Math.abs(seed) % 6;
+  const cached = cometNucleusTexCache.get(variant);
+  if (cached) return cached;
+
+  const unit = (n: number) => {
+    const x = Math.sin((variant + 11) * 37.71 + n * 91.37) * 43758.5453;
+    return x - Math.floor(x);
+  };
+
+  const w = 256;
+  const h = 256;
+
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = w;
+  colorCanvas.height = h;
+  const cCtx = colorCanvas.getContext('2d')!;
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = w;
+  bumpCanvas.height = h;
+  const bCtx = bumpCanvas.getContext('2d')!;
+
+  const emCanvas = document.createElement('canvas');
+  emCanvas.width = w;
+  emCanvas.height = h;
+  const eCtx = emCanvas.getContext('2d')!;
+
+  // Dark carbonaceous regolith base
+  const baseGrad = cCtx.createLinearGradient(0, 0, w, h);
+  baseGrad.addColorStop(0, '#1e293b');
+  baseGrad.addColorStop(0.5, '#334155');
+  baseGrad.addColorStop(1, '#1f2937');
+  cCtx.fillStyle = baseGrad;
+  cCtx.fillRect(0, 0, w, h);
+
+  bCtx.fillStyle = '#707070';
+  bCtx.fillRect(0, 0, w, h);
+
+  eCtx.fillStyle = '#000000';
+  eCtx.fillRect(0, 0, w, h);
+
+  // Dusty silicate & frost mottling
+  for (let i = 0; i < 95; i++) {
+    const x = unit(i * 3) * w;
+    const y = unit(i * 3 + 1) * h;
+    const r = 4 + unit(i * 3 + 2) * 18;
+    const frost = unit(i * 7 + 5) > 0.62;
+    cCtx.fillStyle = frost ? 'rgba(186, 230, 253, 0.24)' : 'rgba(15, 23, 42, 0.34)';
+    cCtx.beginPath();
+    cCtx.arc(x, y, r, 0, Math.PI * 2);
+    cCtx.fill();
+
+    const bv = frost ? 168 : 65;
+    bCtx.fillStyle = `rgba(${bv}, ${bv}, ${bv}, 0.28)`;
+    bCtx.beginPath();
+    bCtx.arc(x, y, r * 0.9, 0, Math.PI * 2);
+    bCtx.fill();
+  }
+
+  // Impact craters & frosty bright rims
+  for (let i = 0; i < 26; i++) {
+    const x = unit(400 + i * 3) * w;
+    const y = unit(400 + i * 3 + 1) * h;
+    const r = 4 + unit(400 + i * 3 + 2) * 13;
+
+    const craterG = cCtx.createRadialGradient(x, y, 0, x, y, r);
+    craterG.addColorStop(0, 'rgba(15, 23, 42, 0.72)');
+    craterG.addColorStop(0.72, 'rgba(51, 65, 85, 0.55)');
+    craterG.addColorStop(0.9, 'rgba(186, 230, 253, 0.42)');
+    craterG.addColorStop(1, 'rgba(186, 230, 253, 0)');
+    cCtx.fillStyle = craterG;
+    cCtx.beginPath();
+    cCtx.arc(x, y, r, 0, Math.PI * 2);
+    cCtx.fill();
+
+    const bumpG = bCtx.createRadialGradient(x, y, 0, x, y, r);
+    bumpG.addColorStop(0, 'rgba(22, 22, 22, 0.85)');
+    bumpG.addColorStop(0.75, 'rgba(68, 68, 68, 0.6)');
+    bumpG.addColorStop(0.92, 'rgba(232, 232, 232, 0.78)');
+    bumpG.addColorStop(1, 'rgba(128, 128, 128, 0)');
+    bCtx.fillStyle = bumpG;
+    bCtx.beginPath();
+    bCtx.arc(x, y, r, 0, Math.PI * 2);
+    bCtx.fill();
+  }
+
+  // Volatile ice fissures (sublimation vents)
+  cCtx.lineCap = 'round';
+  bCtx.lineCap = 'round';
+  eCtx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    let px = unit(800 + i * 11) * w;
+    let py = unit(800 + i * 11 + 1) * h;
+    cCtx.strokeStyle = 'rgba(224, 242, 254, 0.62)';
+    cCtx.lineWidth = 1.1 + unit(800 + i * 11 + 2) * 1.4;
+    bCtx.strokeStyle = 'rgba(24, 24, 24, 0.72)';
+    bCtx.lineWidth = cCtx.lineWidth + 0.8;
+    eCtx.strokeStyle = 'rgba(125, 211, 252, 0.8)';
+    eCtx.lineWidth = cCtx.lineWidth;
+
+    cCtx.beginPath();
+    bCtx.beginPath();
+    eCtx.beginPath();
+    cCtx.moveTo(px, py);
+    bCtx.moveTo(px, py);
+    eCtx.moveTo(px, py);
+    for (let s = 0; s < 4; s++) {
+      px += (unit(900 + i * 7 + s * 2) - 0.5) * 32;
+      py += (unit(900 + i * 7 + s * 2 + 1) - 0.5) * 26;
+      cCtx.lineTo(px, py);
+      bCtx.lineTo(px, py);
+      eCtx.lineTo(px, py);
+    }
+    cCtx.stroke();
+    bCtx.stroke();
+    eCtx.stroke();
+  }
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = maxAnisotropy;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.anisotropy = maxAnisotropy;
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+
+  const emissiveMap = new THREE.CanvasTexture(emCanvas);
+  emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  emissiveMap.anisotropy = maxAnisotropy;
+  emissiveMap.wrapS = THREE.RepeatWrapping;
+  emissiveMap.wrapT = THREE.RepeatWrapping;
+
+  const entry = { map, bumpMap, emissiveMap };
+  cometNucleusTexCache.set(variant, entry);
+  return entry;
+}
+
+function getCometIonTailTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  if (cometIonTailTexCache) return cometIonTailTexCache;
+  const w = 256;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(w, h);
+  const data = img.data;
+
+  // y = 0 at tip (far tail), y = h - 1 at base (coma near nucleus) OR mapped v=0 base -> v=1 tip
+  // Using canvas row 0 = tip (v=1), row h-1 = coma base (v=0) matches Three.js UV origin cleanly.
+  for (let py = 0; py < h; py++) {
+    const along = 1 - py / (h - 1); // 0 = coma base, 1 = tail tip
+    const baseFadeIn = Math.min(1, along / 0.045);
+    const tailFadeOut = Math.pow(Math.max(0, 1 - along), 1.65);
+    const axialIntensity = baseFadeIn * tailFadeOut;
+
+    const beamSigma = 0.14 + along * 0.24;
+    for (let px = 0; px < w; px++) {
+      const nx = (px / (w - 1)) * 2 - 1; // -1..1
+      const radialEnv = Math.exp(-(nx * nx) / (2 * beamSigma * beamSigma));
+      const edgeFade = Math.max(0, 1 - Math.pow(Math.abs(nx), 3.2));
+      const filament =
+        0.74 +
+        0.16 * Math.sin(nx * 24 + along * 5.2) +
+        0.1 * Math.cos(nx * 41 - along * 9.1);
+      const alpha = Math.max(0, Math.min(1, axialIntensity * radialEnv * edgeFade * filament));
+
+      const coreHeat = Math.exp(-(nx * nx) / 0.035) * Math.max(0, 1 - along * 1.15);
+      const r = Math.min(255, Math.round(70 + coreHeat * 175));
+      const g = Math.min(255, Math.round(188 + coreHeat * 64));
+      const b = 255;
+
+      const idx = (py * w + px) * 4;
+      data[idx] = r;
+      data[idx + 1] = g;
+      data[idx + 2] = b;
+      data[idx + 3] = Math.round(alpha * 255);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  cometIonTailTexCache = tex;
+  return tex;
+}
+
+function getCometDustTailTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  if (cometDustTailTexCache) return cometDustTailTexCache;
+  const w = 256;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(w, h);
+  const data = img.data;
+
+  for (let py = 0; py < h; py++) {
+    const along = 1 - py / (h - 1);
+    const baseFadeIn = Math.min(1, along / 0.06);
+    const tailFadeOut = Math.pow(Math.max(0, 1 - along), 1.4);
+    const axial = baseFadeIn * tailFadeOut;
+    const sigma = 0.22 + along * 0.28;
+
+    for (let px = 0; px < w; px++) {
+      const nx = (px / (w - 1)) * 2 - 1;
+      const radial = Math.exp(-(nx * nx) / (2 * sigma * sigma));
+      const edgeFade = Math.max(0, 1 - Math.pow(Math.abs(nx), 2.8));
+      const wisp = 0.82 + 0.18 * Math.sin(nx * 14 - along * 4.4);
+      const alpha = Math.max(0, Math.min(1, axial * radial * edgeFade * wisp));
+
+      const warmCore = Math.max(0, 1 - along * 0.9);
+      const idx = (py * w + px) * 4;
+      data[idx] = Math.round(188 + warmCore * 56);
+      data[idx + 1] = Math.round(212 + warmCore * 38);
+      data[idx + 2] = 246;
+      data[idx + 3] = Math.round(alpha * 225);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  cometDustTailTexCache = tex;
+  return tex;
+}
+
+function makeTailStripGeometry(
+  length: number,
+  baseWidth: number,
+  tipWidth: number,
+  curveX: number,
+  segments = 14,
+  startZ = 0.85
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const z = startZ + t * length;
+    const xCenter = curveX * t * t;
+    const halfW = (baseWidth + (tipWidth - baseWidth) * Math.pow(t, 0.82)) * 0.5;
+    positions.push(xCenter - halfW, 0, z);
+    positions.push(xCenter + halfW, 0, z);
+    uvs.push(0, t);
+    uvs.push(1, t);
+    if (i < segments) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildRealisticComet3D(
+  seed: number,
+  maxAnisotropy: number
+): { root: THREE.Group; cometData: CometVisualData } {
+  const unit = (n: number) => {
+    const x = Math.sin(seed * 19.31 + n * 73.17) * 43758.5453;
+    return x - Math.floor(x);
+  };
+
+  const root = new THREE.Group();
+  const nucleusGroup = new THREE.Group();
+  root.add(nucleusGroup);
+
+  const tex = getCometNucleusTextures(seed, maxAnisotropy);
+  const rockIceMat = new THREE.MeshStandardMaterial({
+    map: tex.map,
+    bumpMap: tex.bumpMap,
+    bumpScale: 0.16,
+    emissiveMap: tex.emissiveMap,
+    emissive: new THREE.Color('#38bdf8'),
+    emissiveIntensity: 0.65,
+    roughness: 0.86,
+    metalness: 0.08,
+  });
+
+  const makeIrregularLobe = (
+    baseRadius: number,
+    subSeed: number,
+    scaleVec: [number, number, number],
+    waistPinch: boolean
+  ): THREE.Mesh => {
+    const geo = new THREE.IcosahedronGeometry(baseRadius, 2);
+    const pos = geo.getAttribute('position');
+    const craters = [0, 1, 2, 3].map((ci) => {
+      const th = unit(subSeed + ci * 7) * Math.PI * 2;
+      const ph = Math.acos(2 * unit(subSeed + ci * 7 + 1) - 1);
+      return {
+        dir: new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)),
+        angWidth: 0.34 + unit(subSeed + ci * 7 + 2) * 0.24,
+        depth: 0.14 + unit(subSeed + ci * 7 + 3) * 0.12,
+      };
+    });
+
+    const v = new THREE.Vector3();
+    const n = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      n.copy(v).normalize();
+      const coarse = rockNoise(n.x * 1.15, n.y * 1.15, n.z * 1.15, subSeed);
+      const ridge = Math.abs(rockNoise(n.x * 2.4, n.y * 2.4, n.z * 2.4, subSeed + 41));
+      let radScale = 0.84 + coarse * 0.22 + ridge * 0.11;
+      if (waistPinch) {
+        const neck = Math.exp(-(n.x * n.x) * 5.2) * (0.14 + Math.max(0, -n.y) * 0.08);
+        radScale -= neck;
+      }
+      for (const cr of craters) {
+        const dAngle = Math.acos(THREE.MathUtils.clamp(n.dot(cr.dir), -1, 1));
+        if (dAngle < cr.angWidth) {
+          const u = dAngle / cr.angWidth;
+          const bowl = (1 - u * u) * cr.depth;
+          const rim = Math.exp(-Math.pow((u - 0.86) * 7, 2)) * cr.depth * 0.28;
+          radScale = radScale - bowl + rim;
+        }
+      }
+      v.copy(n).multiplyScalar(baseRadius * radScale);
+      v.set(v.x * scaleVec[0], v.y * scaleVec[1], v.z * scaleVec[2]);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, rockIceMat);
+  };
+
+  // Bilobed sculpted irregular nucleus (main body + offset secondary lobe + orbiting debris fragments)
+  const mainLobe = makeIrregularLobe(0.95, seed + 3, [1.34, 0.82, 0.98], true);
+  mainLobe.rotation.set(unit(1) * 0.6, unit(2) * 2.2, unit(3) * 0.5);
+  nucleusGroup.add(mainLobe);
+
+  const subLobe = makeIrregularLobe(0.62, seed + 29, [1.1, 0.9, 0.94], false);
+  subLobe.position.set(0.82, 0.14, 0.22);
+  subLobe.rotation.set(unit(4) * 1.4, unit(5) * 2.0, unit(6) * 0.8);
+  nucleusGroup.add(subLobe);
+
+  for (let f = 0; f < 5; f++) {
+    const frag = makeIrregularLobe(0.11 + unit(120 + f) * 0.09, seed + 70 + f * 13, [1.25, 0.78, 1.05], false);
+    const ang = (f / 5) * Math.PI * 2 + unit(140 + f) * 0.6;
+    const dist = 1.55 + unit(150 + f) * 0.55;
+    frag.position.set(Math.cos(ang) * dist, (unit(160 + f) - 0.5) * 0.75, Math.sin(ang) * dist);
+    frag.rotation.set(f * 1.1, f * 0.7, f * 0.5);
+    nucleusGroup.add(frag);
+  }
+
+  // Single unified rear luminous tail (points opposite orbital motion along local +Z)
+  const tailGroup = new THREE.Group();
+  root.add(tailGroup);
+
+  // Coma soft luminous envelope blended seamlessly toward the rear tail
+  const comaSprites: CometVisualData['comaSprites'] = [];
+  const innerComa = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: createRadialGlowTexture('#e0f2fe'),
+      transparent: true,
+      opacity: 0.58,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  innerComa.position.set(0, 0, 0.35);
+  innerComa.scale.set(4.0, 4.0, 1);
+  tailGroup.add(innerComa);
+  comaSprites.push({ sprite: innerComa, baseScale: 4.0, baseOpacity: 0.58, phase: 0 });
+
+  const outerComa = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: createRadialGlowTexture('#38bdf8'),
+      transparent: true,
+      opacity: 0.3,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  outerComa.position.set(0, 0, 1.45);
+  outerComa.scale.set(8.2, 8.2, 1);
+  tailGroup.add(outerComa);
+  comaSprites.push({ sprite: outerComa, baseScale: 8.2, baseOpacity: 0.3, phase: 1.7 });
+
+  const ionTex = getCometIonTailTexture(maxAnisotropy);
+  const dustTex = getCometDustTailTexture(maxAnisotropy);
+
+  // Outer soft luminous plume anchored behind the coma
+  const plumeGeo = makeTailStripGeometry(18.5, 2.0, 6.2, 0.55, 14, 0.9);
+  const plumeMat = new THREE.MeshBasicMaterial({
+    map: dustTex,
+    color: '#bae6fd',
+    transparent: true,
+    opacity: 0.45,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  for (let dIdx = 0; dIdx < 2; dIdx++) {
+    const plume = new THREE.Mesh(plumeGeo, plumeMat);
+    plume.rotation.z = dIdx === 0 ? 0.1 : Math.PI * 0.5;
+    tailGroup.add(plume);
+  }
+
+  // Primary ionized light tail streaming behind the nucleus
+  const ionGeo = makeTailStripGeometry(20.0, 1.5, 4.4, 0.35, 14, 0.85);
+  const ionMat = new THREE.MeshBasicMaterial({
+    map: ionTex,
+    color: '#7dd3fc',
+    transparent: true,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  for (let pIdx = 0; pIdx < 3; pIdx++) {
+    const plane = new THREE.Mesh(ionGeo, ionMat);
+    plane.rotation.z = (pIdx * Math.PI) / 3;
+    tailGroup.add(plane);
+  }
+
+  // Bright core light spine emerging cleanly behind the comet head
+  const spineGeo = makeTailStripGeometry(14.5, 0.72, 1.7, 0.18, 10, 0.75);
+  const spineMat = new THREE.MeshBasicMaterial({
+    map: ionTex,
+    color: '#f0f9ff',
+    transparent: true,
+    opacity: 0.52,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  for (let pIdx = 0; pIdx < 2; pIdx++) {
+    const spine = new THREE.Mesh(spineGeo, spineMat);
+    spine.rotation.z = pIdx * (Math.PI / 2);
+    tailGroup.add(spine);
+  }
+
+  return {
+    root,
+    cometData: {
+      nucleusGroup,
+      tailGroup,
+      comaSprites,
+      lastTailAngle: 0,
+    },
+  };
+}
+
+function updateRealisticComet3D(
+  comet: CometVisualData,
+  posX: number,
+  posZ: number,
+  velX: number,
+  velZ: number,
+  rawDelta: number,
+  sceneAge: number
+): void {
+  // Slow physical tumble of irregular bilobed nucleus
+  comet.nucleusGroup.rotation.x += rawDelta * 0.22;
+  comet.nucleusGroup.rotation.y += rawDelta * 0.34;
+  comet.nucleusGroup.rotation.z += rawDelta * 0.13;
+
+  // Point single luminous tail cleanly behind the comet along its rear trajectory
+  const vLen = Math.hypot(velX, velZ);
+  let tailDirX: number;
+  let tailDirZ: number;
+  if (vLen > 0.0001) {
+    tailDirX = -velX / vLen;
+    tailDirZ = -velZ / vLen;
+  } else {
+    const r = Math.hypot(posX, posZ) || 1;
+    tailDirX = posX / r;
+    tailDirZ = posZ / r;
+  }
+  const desiredTailAngle = Math.atan2(tailDirX, tailDirZ);
+  comet.lastTailAngle = desiredTailAngle;
+  comet.tailGroup.rotation.y = desiredTailAngle;
+
+  // Subtle shimmering coma glow
+  for (let i = 0; i < comet.comaSprites.length; i++) {
+    const cs = comet.comaSprites[i];
+    const pulse = 1 + Math.sin(sceneAge * 2.8 + cs.phase) * 0.07;
+    cs.sprite.scale.set(cs.baseScale * pulse, cs.baseScale * pulse, 1);
+    (cs.sprite.material as THREE.SpriteMaterial).opacity =
+      cs.baseOpacity * (0.92 + Math.sin(sceneAge * 3.4 + cs.phase) * 0.08);
+  }
+}
+
+function buildRealisticBlackHole3D(
+  sys: StarSystemFull,
+  maxAnisotropy: number
+): BlackHoleVisualData {
+  const r = sys.starRadius;
+  const isSuper = Boolean(sys.isSupermassive);
+  const root = new THREE.Group();
+
+  const innerHex = isSuper ? '#fff7ed' : '#f0f9ff';
+  const midHex = isSuper ? '#fb923c' : '#c084fc';
+  const outerHex = isSuper ? '#9a3412' : '#5b21b6';
+  const jetHex = isSuper ? '#a5f3fc' : '#c084fc';
+
+  // 1. Pitch-black event horizon singularity shadow
+  const bhCore = new THREE.Mesh(
+    new THREE.SphereGeometry(r * 0.76, 48, 48),
+    new THREE.MeshBasicMaterial({ color: '#000000' })
+  );
+  bhCore.renderOrder = 2;
+  root.add(bhCore);
+
+  // 2. Grazing-angle Fresnel photon sphere rim
+  const photonMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.BackSide,
+    uniforms: {
+      uInnerColor: { value: new THREE.Color(innerHex) },
+      uMidColor: { value: new THREE.Color(midHex) },
+      uTime: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vWorld;
+      void main() {
+        vNormal = normalize(mat3(modelMatrix) * normal);
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWorld = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uInnerColor;
+      uniform vec3 uMidColor;
+      uniform float uTime;
+      varying vec3 vNormal;
+      varying vec3 vWorld;
+      void main() {
+        vec3 viewDir = normalize(cameraPosition - vWorld);
+        float ndv = abs(dot(viewDir, normalize(vNormal)));
+        float rim = pow(1.0 - clamp(ndv, 0.0, 1.0), 3.1);
+        float shimmer = 0.88 + 0.12 * sin(uTime * 2.2 + vWorld.x * 1.4 - vWorld.z * 1.1);
+        vec3 col = mix(uMidColor, uInnerColor, smoothstep(0.35, 0.95, rim));
+        gl_FragColor = vec4(col, rim * 1.1 * shimmer);
+      }
+    `,
+  });
+  const photonMesh = new THREE.Mesh(new THREE.SphereGeometry(r * 0.9, 48, 48), photonMat);
+  photonMesh.renderOrder = 3;
+  root.add(photonMesh);
+
+  // 3. Relativistic swirling Keplerian accretion disk
+  const innerR = r * 0.95;
+  const outerR = r * 3.45;
+  const diskGeo = new THREE.RingGeometry(innerR, outerR, 112, 10);
+  diskGeo.rotateX(-Math.PI / 2);
+
+  const diskMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uInnerColor: { value: new THREE.Color(innerHex) },
+      uMidColor: { value: new THREE.Color(midHex) },
+      uOuterColor: { value: new THREE.Color(outerHex) },
+      uInnerR: { value: innerR },
+      uOuterR: { value: outerR },
+      uTime: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 vLocalPos;
+      void main() {
+        vLocalPos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uInnerColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uOuterColor;
+      uniform float uInnerR;
+      uniform float uOuterR;
+      uniform float uTime;
+      varying vec3 vLocalPos;
+      void main() {
+        float rad = length(vLocalPos.xz);
+        float t = clamp((rad - uInnerR) / max(0.001, uOuterR - uInnerR), 0.0, 1.0);
+        float angle = atan(vLocalPos.z, vLocalPos.x);
+
+        float innerFade = smoothstep(0.0, 0.085, t);
+        float outerFade = pow(1.0 - t, 1.75);
+        float iscoRing = exp(-pow((t - 0.075) * 11.0, 2.0)) * 0.72;
+
+        float spin1 = angle + uTime * (1.45 / (0.24 + t)) + 4.8 * (1.0 - t);
+        float spin2 = angle * 2.0 + uTime * (2.1 / (0.28 + t)) + 8.4 * (1.0 - t);
+        float streaks = 0.56 + 0.24 * sin(spin1 * 3.0 + sin(t * 14.0)) + 0.2 * cos(spin2 * 2.0 - t * 18.0);
+        float rings = 0.78 + 0.22 * sin(t * 25.0 - uTime * 1.3 + sin(angle * 2.0) * 0.75);
+        float doppler = 0.78 + 0.3 * cos(angle + 0.6);
+
+        vec3 plasma = mix(uOuterColor, uMidColor, smoothstep(0.0, 0.62, 1.0 - t));
+        plasma = mix(plasma, uInnerColor, clamp(iscoRing * 1.15 + smoothstep(0.28, 0.0, t) * 0.65, 0.0, 1.0));
+
+        float alpha = clamp((innerFade * outerFade * streaks * rings * doppler + iscoRing * outerFade) * 1.15, 0.0, 1.0);
+        gl_FragColor = vec4(plasma, alpha);
+      }
+    `,
+  });
+  const diskTiltGroup = new THREE.Group();
+  diskTiltGroup.rotation.set(0.14, 0, -0.07);
+  const diskMesh = new THREE.Mesh(diskGeo, diskMat);
+  diskMesh.renderOrder = 3;
+  diskTiltGroup.add(diskMesh);
+  root.add(diskTiltGroup);
+
+  // 4. Camera-aligned Gravitational Lensing Einstein Arc (bends far-side disk light over/under shadow)
+  const lensMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uInnerColor: { value: new THREE.Color(innerHex) },
+      uMidColor: { value: new THREE.Color(midHex) },
+      uTime: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uInnerColor;
+      uniform vec3 uMidColor;
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float rad = length(p);
+        float ang = atan(p.y, p.x);
+
+        float ring = exp(-pow((rad - 0.56) / 0.075, 2.0));
+        float outerGlow = exp(-pow((rad - 0.58) / 0.18, 2.0)) * 0.28;
+        float shadowCut = smoothstep(0.42, 0.51, rad);
+        float polarArc = 0.45 + 0.55 * abs(sin(ang));
+        float flow = 0.8 + 0.2 * sin(ang * 4.0 - uTime * 1.6 + rad * 12.0);
+
+        vec3 col = mix(uMidColor, uInnerColor, smoothstep(0.18, 0.88, ring));
+        float alpha = clamp((ring * polarArc * flow + outerGlow) * shadowCut * 0.85, 0.0, 1.0);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const lensPlane = new THREE.Mesh(new THREE.PlaneGeometry(r * 3.15, r * 3.15), lensMat);
+  lensPlane.renderOrder = 1;
+  root.add(lensPlane);
+
+  // 5. Soft multi-layer atmospheric corona glow
+  const haloSprites: BlackHoleVisualData['haloSprites'] = [];
+  const pushHalo = (scale: number, opacity: number, color: string, phase: number) => {
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createRadialGlowTexture(color),
+        transparent: true,
+        opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    sprite.scale.set(scale, scale, 1);
+    root.add(sprite);
+    haloSprites.push({ sprite, baseScale: scale, baseOpacity: opacity, phase });
+  };
+  pushHalo(r * 4.4, 0.34, midHex, 0);
+  pushHalo(r * 7.8, 0.16, outerHex, 1.9);
+
+  // 6. Feathered relativistic polar jets (crossed gradient plumes, prominent on supermassive)
+  const jetGroup = new THREE.Group();
+  const ionTex = getCometIonTailTexture(maxAnisotropy);
+  const jetLen = isSuper ? 26 : 11;
+  const jetGeo = makeTailStripGeometry(jetLen, r * 0.26, isSuper ? 2.4 : 1.05, 0, 12, r * 0.72);
+  const jetMat = new THREE.MeshBasicMaterial({
+    map: ionTex,
+    color: jetHex,
+    transparent: true,
+    opacity: isSuper ? 0.52 : 0.24,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  for (const dirSign of [1, -1]) {
+    const pole = new THREE.Group();
+    pole.rotation.x = dirSign > 0 ? -Math.PI / 2 : Math.PI / 2;
+    for (let pIdx = 0; pIdx < 2; pIdx++) {
+      const mesh = new THREE.Mesh(jetGeo, jetMat);
+      mesh.rotation.z = pIdx * (Math.PI / 2);
+      pole.add(mesh);
+    }
+    jetGroup.add(pole);
+  }
+  root.add(jetGroup);
+
+  return {
+    root,
+    photonMat,
+    diskMat,
+    lensMat,
+    lensPlane,
+    jetGroup,
+    haloSprites,
+  };
+}
+
+function updateRealisticBlackHole3D(
+  bh: BlackHoleVisualData,
+  rawDelta: number,
+  sceneAge: number,
+  camera: THREE.Camera
+): void {
+  bh.photonMat.uniforms.uTime.value = sceneAge;
+  bh.diskMat.uniforms.uTime.value = sceneAge;
+  bh.lensMat.uniforms.uTime.value = sceneAge;
+  bh.lensPlane.lookAt(camera.position);
+
+  if (bh.jetGroup) {
+    bh.jetGroup.rotation.y += rawDelta * 0.28;
+  }
+
+  for (let i = 0; i < bh.haloSprites.length; i++) {
+    const h = bh.haloSprites[i];
+    const pulse = 1 + Math.sin(sceneAge * 1.7 + h.phase) * 0.05;
+    h.sprite.scale.set(h.baseScale * pulse, h.baseScale * pulse, 1);
+    (h.sprite.material as THREE.SpriteMaterial).opacity =
+      h.baseOpacity * (0.9 + Math.sin(sceneAge * 2.1 + h.phase) * 0.1);
+  }
+}
+
 function systemFlightLimit(sys: StarSystemFull): number {
   let edge = sys.starExclusionRadius + 36;
   for (const planet of sys.planets) {
@@ -593,6 +1374,13 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
   const floatActionRef = useRef<HTMLDivElement | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
+  const resumeRenderRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (!props.paused) {
+      resumeRenderRef.current?.();
+    }
+  }, [props.paused]);
 
   // Store mutable simulation state across renders without tearing down WebGL
   const simRef = useRef<{
@@ -603,17 +1391,21 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
     manualTarget: TangentPoint | null;
     orbitingPlanetId: string | null;
     stationedPlanetId: string | null;
+    stationedPhenomenonId: string | null;
     travelPlanetId: string | null;
     travelPhenomenonId: string | null;
     travelMissionTarget: Mission | null;
     cameraFocusPlanetId: string | null;
+    cameraFocusPhenomenonId: string | null;
     cameraFocusTimer: number;
     cameraFocusGoalRadius: number | null;
     cameraFocusDesiredPhi: number | null;
     inspectPlanetId: string | null;
+    inspectPhenomenonId: string | null;
     cameraLookTarget: THREE.Vector3;
     cameraTargetSnapped: boolean;
     lastFocusNonce: number;
+    lastPhenFocusNonce: number;
     playerFireCooldown: number;
     enemyFireCooldowns: Record<string, number>;
     liveEnemies: Map<string, ActiveEnemy>;
@@ -645,17 +1437,21 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
     manualTarget: null,
     orbitingPlanetId: props.campaign.orbitingPlanetId,
     stationedPlanetId: props.approachedPlanetId ?? null,
+    stationedPhenomenonId: props.atPhenomenonId ?? null,
     travelPlanetId: props.travelTargetPlanetId,
     travelPhenomenonId: props.travelTargetPhenomenonId,
     travelMissionTarget: null,
     cameraFocusPlanetId: null,
+    cameraFocusPhenomenonId: null,
     cameraFocusTimer: 0,
     cameraFocusGoalRadius: null,
     cameraFocusDesiredPhi: null,
     inspectPlanetId: null,
+    inspectPhenomenonId: null,
     cameraLookTarget: new THREE.Vector3(props.campaign.playerPos.x, 0, props.campaign.playerPos.z),
     cameraTargetSnapped: true,
     lastFocusNonce: props.planetFocusNonce ?? 0,
+    lastPhenFocusNonce: props.phenomenonFocusNonce ?? 0,
     playerFireCooldown: 0,
     enemyFireCooldowns: {},
     liveEnemies: new Map(),
@@ -692,14 +1488,17 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       simRef.current.manualTarget = null;
       simRef.current.orbitingPlanetId = props.campaign.orbitingPlanetId;
       simRef.current.stationedPlanetId = null;
+      simRef.current.stationedPhenomenonId = null;
       simRef.current.travelPlanetId = props.travelTargetPlanetId;
       simRef.current.travelPhenomenonId = props.travelTargetPhenomenonId;
       simRef.current.travelMissionTarget = null;
       simRef.current.cameraFocusPlanetId = null;
+      simRef.current.cameraFocusPhenomenonId = null;
       simRef.current.cameraFocusTimer = 0;
       simRef.current.cameraFocusGoalRadius = null;
       simRef.current.cameraFocusDesiredPhi = null;
       simRef.current.inspectPlanetId = null;
+      simRef.current.inspectPhenomenonId = null;
       simRef.current.cameraLookTarget.copy(simRef.current.shipPos);
       simRef.current.cameraTargetSnapped = true;
       simRef.current.liveEnemies.clear();
@@ -722,6 +1521,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       simRef.current.travelPhenomenonId = null;
       simRef.current.orbitingPlanetId = null;
       simRef.current.stationedPlanetId = null;
+      simRef.current.stationedPhenomenonId = null;
       simRef.current.manualTarget = null;
       simRef.current.waypoints = [];
       simRef.current.travelMissionTarget = null;
@@ -729,7 +1529,9 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       simRef.current.landingHoldTimer = 0;
       simRef.current.landingPlanetId = null;
       simRef.current.inspectPlanetId = null;
+      simRef.current.inspectPhenomenonId = null;
       simRef.current.cameraFocusPlanetId = null;
+      simRef.current.cameraFocusPhenomenonId = null;
       simRef.current.cameraFocusTimer = 0;
       simRef.current.cameraFocusGoalRadius = null;
       simRef.current.cameraFocusDesiredPhi = null;
@@ -745,6 +1547,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       simRef.current.travelPlanetId = null;
       simRef.current.orbitingPlanetId = null;
       simRef.current.stationedPlanetId = null;
+      simRef.current.stationedPhenomenonId = null;
       simRef.current.manualTarget = null;
       simRef.current.travelMissionTarget = null;
       simRef.current.waypoints = [];
@@ -752,7 +1555,9 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       simRef.current.landingHoldTimer = 0;
       simRef.current.landingPlanetId = null;
       simRef.current.inspectPlanetId = null;
+      simRef.current.inspectPhenomenonId = null;
       simRef.current.cameraFocusPlanetId = null;
+      simRef.current.cameraFocusPhenomenonId = null;
       simRef.current.cameraFocusTimer = 0;
       simRef.current.cameraFocusGoalRadius = null;
       simRef.current.cameraFocusDesiredPhi = null;
@@ -766,6 +1571,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
     if (props.campaign.orbitingPlanetId && !props.travelTargetPlanetId) {
       simRef.current.orbitingPlanetId = props.campaign.orbitingPlanetId;
       simRef.current.stationedPlanetId = null;
+      simRef.current.stationedPhenomenonId = null;
     } else if (!props.campaign.orbitingPlanetId && !props.travelTargetPlanetId && simRef.current.orbitingPlanetId) {
       const oldPlanetId = simRef.current.orbitingPlanetId;
       simRef.current.orbitingPlanetId = null;
@@ -781,9 +1587,17 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
   }, [props.campaign.orbitingPlanetId, props.travelTargetPlanetId, props.system.planets]);
 
   useEffect(() => {
+    if (!props.atPhenomenonId && simRef.current.stationedPhenomenonId) {
+      simRef.current.stationedPhenomenonId = null;
+    }
+  }, [props.atPhenomenonId]);
+
+  useEffect(() => {
     if (props.selectedPlanetId) {
       simRef.current.inspectPlanetId = props.selectedPlanetId;
       simRef.current.cameraFocusPlanetId = props.selectedPlanetId;
+      simRef.current.inspectPhenomenonId = null;
+      simRef.current.cameraFocusPhenomenonId = null;
       simRef.current.cameraFocusTimer = 1.45;
       simRef.current.cameraFocusGoalRadius = null;
       simRef.current.cameraFocusDesiredPhi = null;
@@ -792,12 +1606,37 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
     } else {
       simRef.current.inspectPlanetId = null;
       simRef.current.cameraFocusPlanetId = null;
-      simRef.current.cameraFocusTimer = 0;
+      if (!simRef.current.inspectPhenomenonId) {
+        simRef.current.cameraFocusTimer = 0;
+        simRef.current.cameraFocusGoalRadius = null;
+        simRef.current.cameraFocusDesiredPhi = null;
+        simRef.current.cameraTargetSnapped = false;
+      }
+    }
+  }, [props.selectedPlanetId, props.planetFocusNonce]);
+
+  useEffect(() => {
+    if (props.selectedPhenomenonId) {
+      simRef.current.inspectPhenomenonId = props.selectedPhenomenonId;
+      simRef.current.cameraFocusPhenomenonId = props.selectedPhenomenonId;
+      simRef.current.inspectPlanetId = null;
+      simRef.current.cameraFocusPlanetId = null;
+      simRef.current.cameraFocusTimer = 1.45;
       simRef.current.cameraFocusGoalRadius = null;
       simRef.current.cameraFocusDesiredPhi = null;
       simRef.current.cameraTargetSnapped = false;
+      simRef.current.lastPhenFocusNonce = props.phenomenonFocusNonce ?? 0;
+    } else {
+      simRef.current.inspectPhenomenonId = null;
+      simRef.current.cameraFocusPhenomenonId = null;
+      if (!simRef.current.inspectPlanetId) {
+        simRef.current.cameraFocusTimer = 0;
+        simRef.current.cameraFocusGoalRadius = null;
+        simRef.current.cameraFocusDesiredPhi = null;
+        simRef.current.cameraTargetSnapped = false;
+      }
     }
-  }, [props.selectedPlanetId, props.planetFocusNonce]);
+  }, [props.selectedPhenomenonId, props.phenomenonFocusNonce]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -859,6 +1698,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
     controls.target.copy(simRef.current.shipPos);
     const onControlsStart = () => {
       simRef.current.cameraFocusPlanetId = null;
+      simRef.current.cameraFocusPhenomenonId = null;
       simRef.current.cameraFocusTimer = 0;
     };
     controls.addEventListener('start', onControlsStart);
@@ -909,6 +1749,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
     let starFlareColor = '#fde68a';
     let starIsBlackHole = false;
     const sunHalos: THREE.Sprite[] = [];
+    const blackHoles: BlackHoleVisualData[] = [];
     let sunMagma: { mesh: THREE.Mesh; tex: THREE.CanvasTexture } | null = null;
     const litPairs: Array<{ mesh: THREE.Mesh; unlit: THREE.Material; lit: THREE.ShaderMaterial }> = [];
     let sunlitApplied = false;
@@ -1004,7 +1845,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
         };
       }
     >();
-    const phenomenonMeshes = new Map<string, { group: THREE.Group; data: SystemPhenomenon }>();
+    const phenomenonMeshes = new Map<string, { group: THREE.Group; data: SystemPhenomenon; comet?: CometVisualData }>();
     const clickableMeshes: THREE.Object3D[] = [];
     const enemyMeshes = new Map<string, THREE.Group>();
     const npcTraffic: Array<{
@@ -1231,6 +2072,10 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       starFlareColor = sys.starColor;
       starIsBlackHole = Boolean(sys.isBlackHole);
       sunHalos.length = 0;
+      for (const bh of blackHoles) {
+        disposeObject3D(bh.root);
+      }
+      blackHoles.length = 0;
       if (sunMagma) {
         sunMagma.tex.dispose();
         (sunMagma.mesh.material as THREE.Material).dispose();
@@ -1239,45 +2084,9 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
 
       // 1. Star or Black Hole
       if (sys.isBlackHole) {
-        const bhCore = new THREE.Mesh(
-          new THREE.SphereGeometry(sys.starRadius * 0.72, 32, 32),
-          new THREE.MeshBasicMaterial({ color: '#000000' } as any)
-        );
-        sysGroup.add(bhCore);
-
-        const accretion = new THREE.Mesh(
-          new THREE.RingGeometry(sys.starRadius * 0.95, sys.starRadius * 2.4, 64),
-          new THREE.MeshBasicMaterial({
-            color: sys.isSupermassive ? '#f59e0b' : '#a855f7',
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.78,
-          } as any)
-        );
-        accretion.rotation.x = -Math.PI / 2 + 0.16;
-        sysGroup.add(accretion);
-
-        const lensRing = new THREE.Mesh(
-          new THREE.TorusGeometry(sys.starRadius * 1.15, 0.25, 16, 64),
-          new THREE.MeshBasicMaterial({ color: '#e879f9', transparent: true, opacity: 0.6 } as any)
-        );
-        sysGroup.add(lensRing);
-
-        if (sys.isSupermassive) {
-          const jetGeo = new THREE.ConeGeometry(1.4, 38, 16, 1, true);
-          const jetMat = new THREE.MeshBasicMaterial({
-            color: '#c084fc',
-            transparent: true,
-            opacity: 0.35,
-            side: THREE.DoubleSide,
-          } as any);
-          const jetN = new THREE.Mesh(jetGeo, jetMat);
-          jetN.position.y = 19;
-          jetN.rotation.x = Math.PI;
-          const jetS = new THREE.Mesh(jetGeo, jetMat);
-          jetS.position.y = -19;
-          sysGroup.add(jetN, jetS);
-        }
+        const bh = buildRealisticBlackHole3D(sys, maxAniso);
+        sysGroup.add(bh.root);
+        blackHoles.push(bh);
       } else {
         const starMesh = new THREE.Mesh(
           new THREE.SphereGeometry(sys.starRadius, 32, 32),
@@ -1534,9 +2343,20 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       sys.phenomena.forEach((ph) => {
         if ((propsRef.current.campaign.clearedHazards ?? []).includes(ph.id)) return;
         const phGroup = new THREE.Group();
-        phGroup.position.set(ph.position.x, 0, ph.position.z);
+        if (ph.kind === 'cometa_errante' && ph.orbitRadius) {
+          const a0 = (ph.orbitPhase ?? 0) + propsRef.current.campaign.gameTimeSeconds * (ph.orbitSpeed ?? 0.03);
+          const ecc0 = ph.eccentricity ?? 0.4;
+          phGroup.position.set(
+            Math.cos(a0) * ph.orbitRadius,
+            0,
+            Math.sin(a0) * ph.orbitRadius * (1 - ecc0)
+          );
+        } else {
+          phGroup.position.set(ph.position.x, 0, ph.position.z);
+        }
 
         let hitProxy: THREE.Object3D;
+        let cometVisual: CometVisualData | undefined;
         if (ph.kind === 'nebulosa_sistema') {
           const cloud = new THREE.Sprite(
             new THREE.SpriteMaterial({
@@ -1553,18 +2373,27 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
             new THREE.MeshBasicMaterial({ visible: false } as any)
           );
         } else if (ph.kind === 'cometa_errante') {
-          const head = new THREE.Mesh(
-            new THREE.DodecahedronGeometry(1.2, 1),
-            new THREE.MeshBasicMaterial({ color: '#bae6fd', emissive: '#0284c7', emissiveIntensity: 0.4 } as any)
+          const builtComet = buildRealisticComet3D(sys.seed + ph.id.length * 41, maxAniso);
+          phGroup.add(builtComet.root);
+          cometVisual = builtComet.cometData;
+          if (ph.orbitRadius) {
+            const a0 = (ph.orbitPhase ?? 0) + propsRef.current.campaign.gameTimeSeconds * (ph.orbitSpeed ?? 0.03);
+            const spd0 = ph.orbitSpeed ?? 0.03;
+            const ecc0 = ph.eccentricity ?? 0.4;
+            updateRealisticComet3D(
+              cometVisual,
+              phGroup.position.x,
+              phGroup.position.z,
+              -Math.sin(a0) * ph.orbitRadius * spd0,
+              Math.cos(a0) * ph.orbitRadius * (1 - ecc0) * spd0,
+              0,
+              0
+            );
+          }
+          hitProxy = new THREE.Mesh(
+            new THREE.SphereGeometry(2.3, 12, 12),
+            new THREE.MeshBasicMaterial({ visible: false } as any)
           );
-          const tail = new THREE.Mesh(
-            new THREE.ConeGeometry(1.1, 6.5, 10, 1, true),
-            new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.45 } as any)
-          );
-          tail.rotation.x = Math.PI / 2;
-          tail.position.z = -3.4;
-          phGroup.add(head, tail);
-          hitProxy = head;
         } else if (ph.kind === 'destrocos_nave') {
           const hullPart = new THREE.Mesh(
             new THREE.BoxGeometry(2.2, 0.8, 3.2),
@@ -1579,14 +2408,21 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
           phGroup.add(hullPart, beacon);
           hitProxy = hullPart;
         } else if (ph.kind === 'buraco_negro') {
+          const outerR = Math.max(4.6, sys.starRadius * 3.6);
           const probeRing = new THREE.Mesh(
-            new THREE.TorusGeometry(Math.max(3.5, sys.starRadius * 1.45), 0.16, 10, 48),
-            new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.75 } as any)
+            new THREE.RingGeometry(outerR - 0.12, outerR, 72),
+            new THREE.MeshBasicMaterial({
+              color: sys.isSupermassive ? '#fbbf24' : '#c084fc',
+              transparent: true,
+              opacity: 0.42,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+            })
           );
-          probeRing.rotation.x = Math.PI / 2;
+          probeRing.rotation.x = -Math.PI / 2;
           phGroup.add(probeRing);
           hitProxy = new THREE.Mesh(
-            new THREE.SphereGeometry(Math.max(5.5, sys.starRadius * 1.55), 14, 14),
+            new THREE.SphereGeometry(Math.max(6.2, sys.starRadius * 3.2), 14, 14),
             new THREE.MeshBasicMaterial({ visible: false } as any)
           );
         } else {
@@ -1624,7 +2460,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
         phGroup.add(hitProxy);
         clickableMeshes.push(hitProxy);
         sysGroup.add(phGroup);
-        phenomenonMeshes.set(ph.id, { group: phGroup, data: ph });
+        phenomenonMeshes.set(ph.id, { group: phGroup, data: ph, comet: cometVisual });
       });
 
       // 7. Ambient NPC Ship Traffic departing lvl 3/4/5 planets (Section 16.5) with obstacle-aware steering
@@ -1797,11 +2633,14 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
           simRef.current.manualTarget = null;
           simRef.current.orbitingPlanetId = null;
           simRef.current.stationedPlanetId = null;
+          simRef.current.stationedPhenomenonId = null;
           simRef.current.landingProgress = 0;
           simRef.current.landingHoldTimer = 0;
           simRef.current.landingPlanetId = null;
           simRef.current.inspectPlanetId = null;
+          simRef.current.inspectPhenomenonId = null;
           simRef.current.cameraFocusPlanetId = null;
+          simRef.current.cameraFocusPhenomenonId = null;
           simRef.current.cameraFocusTimer = 0;
           simRef.current.cameraTargetSnapped = false;
           propsRef.current.onManualMapMove?.();
@@ -1846,6 +2685,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
         simRef.current.manualTarget = safePath[safePath.length - 1];
         simRef.current.orbitingPlanetId = null;
         simRef.current.stationedPlanetId = null;
+        simRef.current.stationedPhenomenonId = null;
         simRef.current.travelPlanetId = null;
         simRef.current.travelPhenomenonId = null;
         simRef.current.travelMissionTarget = null;
@@ -1853,7 +2693,9 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
         simRef.current.landingHoldTimer = 0;
         simRef.current.landingPlanetId = null;
         simRef.current.inspectPlanetId = null;
+        simRef.current.inspectPhenomenonId = null;
         simRef.current.cameraFocusPlanetId = null;
+        simRef.current.cameraFocusPhenomenonId = null;
         simRef.current.cameraFocusTimer = 0;
         simRef.current.cameraTargetSnapped = false;
         propsRef.current.onManualMapMove?.();
@@ -1908,6 +2750,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
     const _vec = new THREE.Vector3();
     const _dir = new THREE.Vector3();
     const _steer = new THREE.Vector3();
+    const _goalVec = new THREE.Vector3();
     const _focusOffset = new THREE.Vector3();
     const _focusSpherical = new THREE.Spherical();
     const _projVec = new THREE.Vector3();
@@ -2059,8 +2902,14 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       propsRef.current.onPlanetDevastated?.(pm.data.id, causeLabel);
     };
 
+    let pausedIdle = false;
+
     const tick = () => {
       if (disposed) return;
+      if (propsRef.current.paused) {
+        pausedIdle = true;
+        return;
+      }
       const rawDelta = Math.min(0.05, Math.max(0.001, clock.getDelta()));
       const p = propsRef.current;
       const dt = rawDelta * p.timeScale;
@@ -2294,20 +3143,34 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
         });
       });
 
-      phenomenonMeshes.forEach(({ group, data }) => {
+      phenomenonMeshes.forEach(({ group, data, comet }) => {
         if ((p.campaign.clearedHazards ?? []).includes(data.id)) {
           group.visible = false;
           return;
         }
         if (data.kind === 'cometa_errante' && data.orbitRadius) {
-          const a = (data.orbitPhase ?? 0) + t * (data.orbitSpeed ?? 0.03);
+          const spd = data.orbitSpeed ?? 0.03;
+          const a = (data.orbitPhase ?? 0) + t * spd;
           const ecc = data.eccentricity ?? 0.4;
           group.position.set(
             Math.cos(a) * data.orbitRadius,
             0,
             Math.sin(a) * data.orbitRadius * (1 - ecc)
           );
-          group.rotation.y = -a;
+          group.rotation.y = 0;
+          if (comet) {
+            const velX = -Math.sin(a) * data.orbitRadius * spd;
+            const velZ = Math.cos(a) * data.orbitRadius * (1 - ecc) * spd;
+            updateRealisticComet3D(
+              comet,
+              group.position.x,
+              group.position.z,
+              velX,
+              velZ,
+              rawDelta,
+              sceneAge
+            );
+          }
         } else if (data.kind === 'destrocos_nave') {
           group.rotation.y += rawDelta * 0.3;
           obstaclePool.push({ x: group.position.x, z: group.position.z, radius: 1.8 });
@@ -2613,8 +3476,9 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       // Break planet orbit lock only when new combat enemies launch so player can return to orbit a planet during its 60s window
       const combatJustEscalated = enemyUpdates.length > sim.prevEnemyCount;
       sim.prevEnemyCount = enemyUpdates.length;
-      if (combatJustEscalated && (sim.orbitingPlanetId || sim.stationedPlanetId) && !sim.travelPlanetId) {
+      if (combatJustEscalated && (sim.orbitingPlanetId || sim.stationedPlanetId || sim.stationedPhenomenonId) && !sim.travelPlanetId && !sim.travelPhenomenonId) {
         sim.orbitingPlanetId = null;
+        sim.stationedPhenomenonId = null;
         if (sim.stationedPlanetId) {
           sim.stationedPlanetId = null;
           p.onLeavePlanetApproach?.();
@@ -2652,6 +3516,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       if (p.isFleeing && enemyUpdates.length > 0) {
         // Active 5s evasive maneuver: break orbit & weave aggressively between planets, meteor fields & asteroid belts
         sim.orbitingPlanetId = null;
+        sim.stationedPhenomenonId = null;
         if (sim.stationedPlanetId) {
           sim.stationedPlanetId = null;
           p.onLeavePlanetApproach?.();
@@ -2717,11 +3582,31 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
 
       if (targetGoal) {
         // Already steered by evasive fleeing
-      } else if (sim.waypoints.length > 0 && (sim.manualTarget || !lowestEnemy)) {
-        const wp = sim.waypoints[0];
-        targetGoal = new THREE.Vector3(wp.x, 0, wp.z);
-        if (sim.shipPos.distanceTo(targetGoal) < 1.6) {
-          sim.waypoints.shift();
+      } else if ((sim.waypoints.length > 0 || sim.manualTarget) && (sim.manualTarget || !lowestEnemy)) {
+        if (sim.waypoints.length > 0) {
+          const wp = sim.waypoints[0];
+          targetGoal = _goalVec.set(wp.x, 0, wp.z);
+          const wpArrivalThresh = sim.waypoints.length === 1 && sim.manualTarget ? 1.35 : 1.75;
+          if (sim.shipPos.distanceTo(targetGoal) <= wpArrivalThresh) {
+            sim.waypoints.shift();
+            if (sim.waypoints.length === 0 && sim.manualTarget) {
+              const remDist = Math.hypot(sim.shipPos.x - sim.manualTarget.x, sim.shipPos.z - sim.manualTarget.z);
+              if (remDist <= 1.4) {
+                sim.manualTarget = null;
+                sim.shipSpeed = 0;
+                targetGoal = null;
+              } else {
+                targetGoal = _goalVec.set(sim.manualTarget.x, 0, sim.manualTarget.z);
+              }
+            }
+          }
+        } else if (sim.manualTarget) {
+          targetGoal = _goalVec.set(sim.manualTarget.x, 0, sim.manualTarget.z);
+          if (sim.shipPos.distanceTo(targetGoal) <= 1.4) {
+            sim.manualTarget = null;
+            sim.shipSpeed = 0;
+            targetGoal = null;
+          }
         }
       } else if (sim.travelPlanetId && !lowestEnemy && planetMeshes.has(sim.travelPlanetId)) {
         const pm = planetMeshes.get(sim.travelPlanetId)!;
@@ -2762,6 +3647,11 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
           sim.travelPhenomenonId = null;
           sim.waypoints = [];
           sim.shipSpeed = 0;
+          sim.stationedPhenomenonId = arrivedId;
+          sim.orbitAngle = Math.atan2(
+            sim.shipPos.z - phm.group.position.z,
+            sim.shipPos.x - phm.group.position.x
+          );
           p.onArrivedAtPhenomenon(arrivedId);
         } else {
           // Route safely if star exclusion or planets block straight line
@@ -2855,6 +3745,37 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
           sim.shipRotY += diff * Math.min(1, 5.5 * rawDelta);
         }
         sim.shipSpeed = 0;
+      } else if (sim.stationedPhenomenonId && phenomenonMeshes.has(sim.stationedPhenomenonId)) {
+        // Hold station alongside arrived phenomenon (including moving comets) while waiting for Interagir
+        const phm = phenomenonMeshes.get(sim.stationedPhenomenonId)!;
+        const standDist =
+          phm.data.kind === 'buraco_negro'
+            ? p.system.starExclusionRadius + 3.5
+            : phm.data.kind === 'campo_meteoros'
+            ? 4.2
+            : 3.2;
+        if (phm.data.kind === 'cometa_errante') {
+          const curDist = Math.hypot(
+            sim.shipPos.x - phm.group.position.x,
+            sim.shipPos.z - phm.group.position.z
+          );
+          const holdDist = THREE.MathUtils.damp(curDist || standDist, standDist, 5.0, rawDelta);
+          sim.shipPos.set(
+            phm.group.position.x + Math.cos(sim.orbitAngle) * holdDist,
+            0,
+            phm.group.position.z + Math.sin(sim.orbitAngle) * holdDist
+          );
+        }
+        const faceX = phm.group.position.x - sim.shipPos.x;
+        const faceZ = phm.group.position.z - sim.shipPos.z;
+        if (faceX * faceX + faceZ * faceZ > 0.0001) {
+          const desired = Math.atan2(faceX, faceZ);
+          let diff = desired - sim.shipRotY;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          sim.shipRotY += diff * Math.min(1, 5.5 * rawDelta);
+        }
+        sim.shipSpeed = 0;
       } else if (lowestEnemy && !sim.manualTarget) {
         // Dynamic Combat Pursuit & Tactical Strafe around target (all ships stay moving & pursuing!)
         isInCombatOrbit = true;
@@ -2891,7 +3812,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
         }
       }
 
-      if (targetGoal && !sim.orbitingPlanetId && !sim.stationedPlanetId) {
+      if (targetGoal && !sim.orbitingPlanetId && !sim.stationedPlanetId && !sim.stationedPhenomenonId) {
         const distToGoal = sim.shipPos.distanceTo(targetGoal);
         const fleeSpeedBoost = p.isFleeing ? 1.48 : 1;
         const desiredSpeed =
@@ -2955,11 +3876,15 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
           sim.shipRotY += diff * Math.min(1, 8 * rawDelta);
         }
 
-        if (sim.waypoints.length === 0 && sim.manualTarget && distToGoal < 1.2) {
-          sim.manualTarget = null;
-          sim.shipSpeed = 0;
+        if (sim.manualTarget) {
+          const manualDist = Math.hypot(sim.shipPos.x - sim.manualTarget.x, sim.shipPos.z - sim.manualTarget.z);
+          if (manualDist <= 1.4) {
+            sim.manualTarget = null;
+            sim.waypoints = [];
+            sim.shipSpeed = 0;
+          }
         }
-      } else if (!sim.orbitingPlanetId && !sim.stationedPlanetId) {
+      } else if (!sim.orbitingPlanetId && !sim.stationedPlanetId && !sim.stationedPhenomenonId) {
         sim.shipSpeed = 0;
       }
 
@@ -3040,7 +3965,11 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       // Update Destination Marker & Trajectory Line
       if (sim.waypoints.length > 0 || sim.manualTarget) {
         const pts: THREE.Vector3[] = [sim.shipPos.clone()];
-        sim.waypoints.forEach((wp) => pts.push(new THREE.Vector3(wp.x, 0, wp.z)));
+        if (sim.waypoints.length > 0) {
+          sim.waypoints.forEach((wp) => pts.push(new THREE.Vector3(wp.x, 0, wp.z)));
+        } else if (sim.manualTarget) {
+          pts.push(new THREE.Vector3(sim.manualTarget.x, 0, sim.manualTarget.z));
+        }
         const last = pts[pts.length - 1];
         destMarker.position.set(last.x, 0.05, last.z);
         destMarker.visible = true;
@@ -3756,16 +4685,26 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
         wp.z = next.z;
       }
 
-      if (p.rightPanelOpen && sim.inspectPlanetId) {
+      if (p.rightPanelOpen && (sim.inspectPlanetId || sim.inspectPhenomenonId)) {
         sim.inspectPlanetId = null;
+        sim.inspectPhenomenonId = null;
         sim.cameraFocusPlanetId = null;
+        sim.cameraFocusPhenomenonId = null;
         sim.cameraFocusTimer = 0;
         sim.cameraTargetSnapped = false;
       }
 
       const inspectPm =
         sim.inspectPlanetId && !p.rightPanelOpen ? planetMeshes.get(sim.inspectPlanetId) : undefined;
-      const desiredLookTarget = inspectPm ? inspectPm.group.position : sim.shipPos;
+      const inspectPhm =
+        !inspectPm && sim.inspectPhenomenonId && !p.rightPanelOpen
+          ? phenomenonMeshes.get(sim.inspectPhenomenonId)
+          : undefined;
+      const desiredLookTarget = inspectPm
+        ? inspectPm.group.position
+        : inspectPhm
+        ? inspectPhm.group.position
+        : sim.shipPos;
       const prevTargetX = controls.target.x;
       const prevTargetY = controls.target.y;
       const prevTargetZ = controls.target.z;
@@ -3783,13 +4722,28 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       camera.position.y += sim.cameraLookTarget.y - prevTargetY;
       camera.position.z += sim.cameraLookTarget.z - prevTargetZ;
 
-      if (sim.cameraFocusPlanetId && sim.cameraFocusTimer > 0 && planetMeshes.has(sim.cameraFocusPlanetId)) {
-        const focusPm = planetMeshes.get(sim.cameraFocusPlanetId)!;
+      const focusTargetGroup =
+        sim.cameraFocusPlanetId && planetMeshes.has(sim.cameraFocusPlanetId)
+          ? { group: planetMeshes.get(sim.cameraFocusPlanetId)!.group, rad: planetMeshes.get(sim.cameraFocusPlanetId)!.data.radius, isPhen: false }
+          : sim.cameraFocusPhenomenonId && phenomenonMeshes.has(sim.cameraFocusPhenomenonId)
+          ? {
+              group: phenomenonMeshes.get(sim.cameraFocusPhenomenonId)!.group,
+              rad:
+                phenomenonMeshes.get(sim.cameraFocusPhenomenonId)!.data.kind === 'campo_meteoros'
+                  ? 4.0
+                  : phenomenonMeshes.get(sim.cameraFocusPhenomenonId)!.data.kind === 'nebulosa_sistema'
+                  ? 3.8
+                  : 2.5,
+              isPhen: true,
+            }
+          : null;
+
+      if (focusTargetGroup && sim.cameraFocusTimer > 0) {
         _focusOffset.copy(camera.position).sub(controls.target);
         _focusSpherical.setFromVector3(_focusOffset);
 
         if (sim.cameraFocusGoalRadius === null) {
-          const minInspectDist = Math.max(36, focusPm.data.radius * 9.5 + 12);
+          const minInspectDist = Math.max(36, focusTargetGroup.rad * 9.5 + 12);
           sim.cameraFocusGoalRadius = THREE.MathUtils.clamp(
             Math.max(_focusSpherical.radius * 1.1, minInspectDist),
             controls.minDistance + 6,
@@ -3804,8 +4758,8 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
           );
         }
 
-        const dx = focusPm.group.position.x - sim.shipPos.x;
-        const dz = focusPm.group.position.z - sim.shipPos.z;
+        const dx = focusTargetGroup.group.position.x - sim.shipPos.x;
+        const dz = focusTargetGroup.group.position.z - sim.shipPos.z;
         let dTheta = 0;
         if (dx * dx + dz * dz > 0.25) {
           const targetTheta = Math.atan2(-dx, -dz);
@@ -3831,6 +4785,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
           sim.cameraTargetSnapped
         ) {
           sim.cameraFocusPlanetId = null;
+          sim.cameraFocusPhenomenonId = null;
           sim.cameraFocusTimer = 0;
         }
       }
@@ -3842,6 +4797,9 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       for (const halo of sunHalos) {
         const base = (halo.userData.baseScale as number) || 1;
         halo.scale.set(base * pulse, base * pulse, 1);
+      }
+      for (const bh of blackHoles) {
+        updateRealisticBlackHole3D(bh, rawDelta, sceneAge, camera);
       }
       if (sunMagma) {
         sunMagma.tex.offset.x = (sunMagma.tex.offset.x + rawDelta * 0.008) % 1;
@@ -3892,7 +4850,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
 
       // Sync position & movement status back to React (immediately on movement change or every 0.8s)
       const isMovingInSpace = Boolean(
-        !sim.orbitingPlanetId && !sim.stationedPlanetId && targetGoal && enemyUpdates.length === 0 && sim.shipSpeed > 0.15
+        !sim.orbitingPlanetId && !sim.stationedPlanetId && !sim.stationedPhenomenonId && targetGoal && enemyUpdates.length === 0 && sim.shipSpeed > 0.15
       );
       sim.lastPosSyncTime += rawDelta;
       if (sim.lastPosSyncTime >= 0.8 || sim.lastReportedMoving !== isMovingInSpace) {
@@ -3901,17 +4859,35 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
         p.onShipMoveUpdate({ x: sim.shipPos.x, z: sim.shipPos.z }, sim.orbitingPlanetId, isMovingInSpace);
       }
 
-      // Project floating 3D planet action button directly above selected planet
+      // Project floating 3D planet or phenomenon action button directly above selected target
       const floatEl = floatActionRef.current;
       if (floatEl) {
         const selId = p.selectedPlanetId;
         const selPm = selId && !p.hideFloatingPlanetAction ? planetMeshes.get(selId) : undefined;
-        if (selPm && cw > 0 && ch > 0) {
-          _projVec.set(
-            selPm.group.position.x,
-            selPm.group.position.y + selPm.data.radius + 1.35,
-            selPm.group.position.z
-          );
+        const selPhId = p.selectedPhenomenonId;
+        const selPhm = !selPm && selPhId && !p.hideFloatingPlanetAction ? phenomenonMeshes.get(selPhId) : undefined;
+        if ((selPm || selPhm) && cw > 0 && ch > 0) {
+          if (selPm) {
+            _projVec.set(
+              selPm.group.position.x,
+              selPm.group.position.y + selPm.data.radius + 1.35,
+              selPm.group.position.z
+            );
+          } else if (selPhm) {
+            const phHeightOffset =
+              selPhm.data.kind === 'nebulosa_sistema'
+                ? 4.0
+                : selPhm.data.kind === 'campo_meteoros'
+                ? 2.8
+                : selPhm.data.kind === 'cometa_errante'
+                ? 2.2
+                : 2.3;
+            _projVec.set(
+              selPhm.group.position.x,
+              selPhm.group.position.y + phHeightOffset,
+              selPhm.group.position.z
+            );
+          }
           _projVec.project(camera);
           if (_projVec.z >= -1 && _projVec.z < 1) {
             const rawX = (_projVec.x * 0.5 + 0.5) * cw;
@@ -3945,10 +4921,22 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
     }
-    tick();
+    resumeRenderRef.current = () => {
+      if (!disposed && pausedIdle) {
+        pausedIdle = false;
+        clock.getDelta();
+        tick();
+      }
+    };
+    if (!propsRef.current.paused) {
+      tick();
+    } else {
+      pausedIdle = true;
+    }
 
     return () => {
       disposed = true;
+      resumeRenderRef.current = null;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('resize', handleResize);
@@ -3966,6 +4954,10 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
       scanSweepRing2Mat.dispose();
       clearDefenseEscorts();
       clearSquadronMeshes();
+      for (const bh of blackHoles) {
+        disposeObject3D(bh.root);
+      }
+      blackHoles.length = 0;
       planetMeshes.forEach((pm) => {
         pm.defenseBadge.tex.dispose();
         (pm.defenseBadge.sprite.material as THREE.SpriteMaterial).dispose();
@@ -3981,8 +4973,18 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
   const selectedPlanetData = props.selectedPlanetId
     ? props.system.planets.find((pl) => pl.id === props.selectedPlanetId) ?? null
     : null;
+  const selectedPhenomenonData =
+    !selectedPlanetData && props.selectedPhenomenonId
+      ? props.system.phenomena.find((ph) => ph.id === props.selectedPhenomenonId) ?? null
+      : null;
   const isTravelTarget = Boolean(
     selectedPlanetData && props.travelTargetPlanetId === selectedPlanetData.id
+  );
+  const isPhenTravelTarget = Boolean(
+    selectedPhenomenonData && props.travelTargetPhenomenonId === selectedPhenomenonData.id
+  );
+  const isAtSelectedPhenomenon = Boolean(
+    selectedPhenomenonData && props.atPhenomenonId === selectedPhenomenonData.id
   );
   const isScanningThis = Boolean(
     selectedPlanetData && props.scanningPlanet?.planetId === selectedPlanetData.id
@@ -4002,7 +5004,7 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
   return (
     <div className="relative w-full h-full">
       <div ref={mountRef} className="w-full h-full cursor-crosshair" />
-      {selectedPlanetData && !props.hideFloatingPlanetAction && (
+      {(selectedPlanetData || selectedPhenomenonData) && !props.hideFloatingPlanetAction && (
         <div
           ref={floatActionRef}
           style={{ opacity: 0, pointerEvents: 'none', willChange: 'transform, opacity' }}
@@ -4010,67 +5012,102 @@ export const SolarSystemViewport: React.FC<SolarSystemViewportProps> = (props) =
           onPointerDown={(e) => e.stopPropagation()}
           onPointerUp={(e) => e.stopPropagation()}
         >
-          <div className="px-2 py-0.5 mb-1 rounded bg-[#050914]/92 border border-slate-700/85 text-[11px] font-semibold tracking-wide text-slate-200 whitespace-nowrap shadow">
-            {selectedPlanetData.name}
+          <div className={`px-2 py-0.5 mb-1 rounded bg-[#050914]/92 border text-[11px] font-semibold tracking-wide whitespace-nowrap shadow ${selectedPhenomenonData ? 'border-amber-500/75 text-amber-200' : 'border-slate-700/85 text-slate-200'}`}>
+            {selectedPlanetData ? selectedPlanetData.name : selectedPhenomenonData?.name}
           </div>
 
-          {isTravelTarget ? (
-            <button
-              type="button"
-              disabled
-              className="px-3.5 py-1.5 rounded-lg bg-cyan-950/95 border border-cyan-400/70 text-cyan-200 font-semibold text-[16px] flex items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.7)] whitespace-nowrap cursor-default"
-            >
-              <Navigation className="w-4 h-4 animate-spin" />
-              <span>Viajando...</span>
-            </button>
-          ) : isScanningThis ? (
-            <button
-              type="button"
-              disabled
-              className="relative overflow-hidden px-4 py-1.5 rounded-lg bg-[#081528] border border-amber-400/80 text-amber-100 font-semibold text-[16px] flex items-center gap-2 shadow-[0_6px_22px_rgba(0,0,0,0.75)] whitespace-nowrap cursor-default min-w-[152px] justify-center"
-            >
-              <span
-                className="absolute inset-y-0 left-0 bg-amber-400/30 transition-[width] duration-75"
-                style={{ width: `${scanPct}%` }}
-              />
-              <Radar className="w-4 h-4 text-amber-300 relative z-10 animate-spin" />
-              <span className="relative z-10">Escaneando...</span>
-            </button>
-          ) : isAtSelectedPlanet ? (
-            !isSelectedPlanetScanned ? (
-              <button
-                type="button"
-                data-tutorial-id="planet-scan-btn"
-                onClick={() => props.onStartPlanetScan?.(selectedPlanetData.id)}
-                className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[16px] flex items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.75)] whitespace-nowrap cursor-pointer transition-colors"
-              >
-                <Radar className="w-4 h-4" />
-                <span>Escanear</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => props.onEnterPlanetOrbit?.(selectedPlanetData.id)}
-                className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[16px] flex items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.75)] whitespace-nowrap cursor-pointer transition-colors"
-              >
-                <Orbit className="w-4 h-4" />
-                <span>Entrar em órbita</span>
-              </button>
-            )
-          ) : (
-            <button
-              type="button"
-              data-tutorial-id="planet-travel-btn"
-              onClick={() => props.onStartPlanetTravel?.(selectedPlanetData.id)}
-              className="px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[16px] flex items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.75)] whitespace-nowrap cursor-pointer transition-colors"
-            >
-              <Navigation className="w-4 h-4" />
-              <span>Viajar</span>
-            </button>
-          )}
+          {selectedPlanetData ? (
+            <>
+              {isTravelTarget ? (
+                <button
+                  type="button"
+                  disabled
+                  className="px-3.5 py-1.5 rounded-lg bg-cyan-950/95 border border-cyan-400/70 text-cyan-200 font-semibold text-[16px] flex items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.7)] whitespace-nowrap cursor-default"
+                >
+                  <Navigation className="w-4 h-4 animate-spin" />
+                  <span>Viajando...</span>
+                </button>
+              ) : isScanningThis ? (
+                <button
+                  type="button"
+                  disabled
+                  className="relative overflow-hidden px-4 py-1.5 rounded-lg bg-[#081528] border border-amber-400/80 text-amber-100 font-semibold text-[16px] flex items-center gap-2 shadow-[0_6px_22px_rgba(0,0,0,0.75)] whitespace-nowrap cursor-default min-w-[152px] justify-center"
+                >
+                  <span
+                    className="absolute inset-y-0 left-0 bg-amber-400/30 transition-[width] duration-75"
+                    style={{ width: `${scanPct}%` }}
+                  />
+                  <Radar className="w-4 h-4 text-amber-300 relative z-10 animate-spin" />
+                  <span className="relative z-10">Escaneando...</span>
+                </button>
+              ) : isAtSelectedPlanet ? (
+                !isSelectedPlanetScanned ? (
+                  <button
+                    type="button"
+                    data-tutorial-id="planet-scan-btn"
+                    onClick={() => props.onStartPlanetScan?.(selectedPlanetData.id)}
+                    className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[16px] flex items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.75)] whitespace-nowrap cursor-pointer transition-colors"
+                  >
+                    <Radar className="w-4 h-4" />
+                    <span>Escanear</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => props.onEnterPlanetOrbit?.(selectedPlanetData.id)}
+                    className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[16px] flex items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.75)] whitespace-nowrap cursor-pointer transition-colors"
+                  >
+                    <Orbit className="w-4 h-4" />
+                    <span>Entrar em órbita</span>
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  data-tutorial-id="planet-travel-btn"
+                  onClick={() => props.onStartPlanetTravel?.(selectedPlanetData.id)}
+                  className="px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[16px] flex items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.75)] whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <Navigation className="w-4 h-4" />
+                  <span>Viajar</span>
+                </button>
+              )}
+            </>
+          ) : selectedPhenomenonData ? (
+            <>
+              {isPhenTravelTarget ? (
+                <button
+                  type="button"
+                  disabled
+                  className="px-3.5 py-1.5 rounded-lg bg-cyan-950/95 border border-cyan-400/70 text-cyan-200 font-semibold text-[16px] flex items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.7)] whitespace-nowrap cursor-default"
+                >
+                  <Navigation className="w-4 h-4 animate-spin" />
+                  <span>Viajando...</span>
+                </button>
+              ) : isAtSelectedPhenomenon ? (
+                <button
+                  type="button"
+                  onClick={() => props.onOpenPhenomenonPanel?.(selectedPhenomenonData.id)}
+                  className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[16px] flex items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.75)] whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Interagir</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => props.onStartPhenomenonTravel?.(selectedPhenomenonData.id)}
+                  className="px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[16px] flex items-center gap-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.75)] whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <Navigation className="w-4 h-4" />
+                  <span>Viajar</span>
+                </button>
+              )}
+            </>
+          ) : null}
 
-          <div className="w-px h-3 bg-cyan-400/80" />
-          <div className="w-2 h-2 rotate-45 -mt-1 bg-cyan-400 border border-slate-950" />
+          <div className={`w-px h-3 ${selectedPhenomenonData ? 'bg-amber-400/80' : 'bg-cyan-400/80'}`} />
+          <div className={`w-2 h-2 rotate-45 -mt-1 border border-slate-950 ${selectedPhenomenonData ? 'bg-amber-400' : 'bg-cyan-400'}`} />
         </div>
       )}
     </div>

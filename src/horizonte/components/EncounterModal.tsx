@@ -5,12 +5,13 @@ import { FACTIONS_BY_ID, isFactionConservative, SPECIES_BY_ID } from '../data/li
 import { RESOURCES_BY_ID } from '../data/items';
 import { getRenownTierName } from '../data/narrative';
 import { CreatureCard } from './CreatureCard';
-import { EquipmentSprite, ResourceSprite } from './SpriteArt';
+import { EquipmentSprite, FactionFlag, ResourceSprite } from './SpriteArt';
 import { compartmentUsed, computeCrewBonuses, computeShipDerivedStats, getEnemyCombatShieldRegenPerSec } from '../engine/combat';
 import { encounterGearTablePrice } from '../engine/encounters';
 import { formatTablePct, tableDeltaPct } from '../engine/market';
 import { neededResourceIds } from '../engine/resourceNeeds';
-import { DAMAGE_TYPE_LABELS, getEquipmentMeta, getLevelStyle, RARITY_STYLES } from '../utils/formatting';
+import { DAMAGE_TYPE_LABELS, getActiveTechCategory, getCanonicalItemMeta, getLevelStyle, RARITY_STYLES } from '../utils/formatting';
+import { RarityBadge, TechCategoryBadge } from './TechCategoryBadge';
 const KIND_BADGE: Record<EncounterKind, { label: string; className: string }> = {
   comercial: { label: 'Encontro Comercial', className: 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200' },
   diplomatico: { label: 'Encontro Diplomático', className: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200' },
@@ -155,9 +156,12 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                   Tec Combate Nv {encounter.techLevel}
                 </span>
               </div>
-              <h2 className="font-display text-2xl font-bold text-white mt-0.5 truncate">
-                {encounter.enemyName} ({encounter.enemies.length}{' '}
-                {encounter.enemies.length === 1 ? 'nave' : 'naves'})
+              <h2 className="font-display text-2xl font-bold text-white mt-0.5 flex items-center gap-2 min-w-0">
+                <FactionFlag factionId={fac?.id} color={facColor} axis={fac?.axis} size={30} />
+                <span className="truncate">
+                  {encounter.enemyName} ({encounter.enemies.length}{' '}
+                  {encounter.enemies.length === 1 ? 'nave' : 'naves'})
+                </span>
               </h2>
               <p className="text-sm text-slate-400 mt-0.5">
                 {encounterBlurb(kind, Boolean(encounter.isWarEncounter))}
@@ -245,8 +249,10 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                 {tradeTab === 'comprar' ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {encounter.tradeOffer.resources.map((offer) => {
+                      const activeTech = getActiveTechCategory(campaign);
                       const res = RESOURCES_BY_ID[offer.resourceId];
-                      const rStyle = res ? RARITY_STYLES[res.rarity] : RARITY_STYLES.comum;
+                      const meta = getCanonicalItemMeta('resource', offer.resourceId, activeTech);
+                      const rStyle = RARITY_STYLES[meta.rarity] ?? RARITY_STYLES.comum;
                       const finalPrice = offer.price;
                       const canAfford = campaign.credits >= finalPrice;
                       const diffPct = res ? tableDeltaPct(finalPrice, res.basePrice) : 0;
@@ -255,10 +261,15 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                           key={offer.resourceId}
                           className={`bg-slate-900/90 border rounded-xl p-2.5 text-sm flex flex-col justify-between gap-1.5 ${rStyle.border}`}
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-start gap-2">
                             {res && <ResourceSprite resourceId={res.id} size={28} />}
-                            <div className="min-w-0 flex-1">
-                              <div className={`font-semibold text-sm truncate ${rStyle.text}`}>{res?.name}</div>
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className={`font-semibold text-sm truncate ${rStyle.text}`}>{meta.name}</div>
+                              <div className="flex items-center gap-1 flex-wrap">
+                                <RarityBadge rarity={meta.rarity} />
+                                <TechCategoryBadge category={meta.factionStyle} activeCategory={activeTech} compact />
+                              </div>
+                              <div className="text-xs text-slate-300 leading-snug">{meta.shortDescription}</div>
                               <div className="text-xs text-slate-400 font-mono-tabular">
                                 Estoque: {offer.qty} ·{' '}
                                 <span className={diffPct < 0 ? 'text-emerald-400' : diffPct > 0 ? 'text-rose-400' : 'text-slate-300'}>
@@ -303,9 +314,11 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {(encounter.tradeOffer.sellOffers ?? []).map((offer) => {
                           if (offer.kind === 'recurso') {
+                            const activeTech = getActiveTechCategory(campaign);
                             const res = RESOURCES_BY_ID[offer.resourceId];
+                            const meta = getCanonicalItemMeta('resource', offer.resourceId, activeTech);
                             const held = campaign.cargo.find((entry) => entry.resourceId === offer.resourceId)?.qty ?? 0;
-                            const rStyle = res ? RARITY_STYLES[res.rarity] : RARITY_STYLES.comum;
+                            const rStyle = RARITY_STYLES[meta.rarity] ?? RARITY_STYLES.comum;
                             const diffPct = res ? tableDeltaPct(offer.price, res.basePrice) : 0;
                             const needed = res ? neededResources.has(res.id) : false;
                             return (
@@ -313,10 +326,15 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                                 key={`recurso-${offer.resourceId}`}
                                 className={`bg-slate-900/90 border rounded-xl p-2.5 text-sm flex flex-col gap-1.5 ${rStyle.border}`}
                               >
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-start gap-2">
                                   {res && <ResourceSprite resourceId={res.id} size={28} />}
-                                  <div className="min-w-0 flex-1">
-                                    <div className={`font-semibold text-sm truncate ${rStyle.text}`}>{res?.name ?? 'Recurso'}</div>
+                                  <div className="min-w-0 flex-1 space-y-0.5">
+                                    <div className={`font-semibold text-sm truncate ${rStyle.text}`}>{meta.name}</div>
+                                    <div className="flex items-center gap-1 flex-wrap">
+                                      <RarityBadge rarity={meta.rarity} />
+                                      <TechCategoryBadge category={meta.factionStyle} activeCategory={activeTech} compact />
+                                    </div>
+                                    <div className="text-xs text-slate-300 leading-snug">{meta.shortDescription}</div>
                                     <div className="text-xs text-slate-400 font-mono-tabular">
                                       No compartimento: {held} ·{' '}
                                       <span className="text-emerald-400">{formatTablePct(diffPct)}</span>
@@ -352,7 +370,8 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                             );
                           }
 
-                          const meta = getEquipmentMeta(offer.category, offer.itemId);
+                          const activeTech = getActiveTechCategory(campaign);
+                          const meta = getCanonicalItemMeta(offer.category, offer.itemId, activeTech);
                           const rStyle = RARITY_STYLES[meta.rarity] ?? RARITY_STYLES.comum;
                           const table = encounterGearTablePrice(offer.category, offer.itemId);
                           const diffPct = table > 0 ? tableDeltaPct(offer.price, table) : 0;
@@ -362,10 +381,20 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                               key={`gear-${offer.category}-${offer.slotIndex}-${offer.itemId}`}
                               className={`bg-slate-900/90 border rounded-xl p-2.5 text-sm flex flex-col gap-1.5 ${rStyle.border}`}
                             >
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-start gap-2">
                                 <EquipmentSprite category={offer.category} itemId={offer.itemId} size={28} />
-                                <div className="min-w-0 flex-1">
+                                <div className="min-w-0 flex-1 space-y-0.5">
                                   <div className={`font-semibold text-sm truncate ${rStyle.text}`}>{meta.name}</div>
+                                  <div className="flex items-center gap-1 flex-wrap">
+                                    <RarityBadge rarity={meta.rarity} />
+                                    <TechCategoryBadge category={meta.factionStyle} activeCategory={activeTech} compact />
+                                  </div>
+                                  <div className="text-xs text-slate-300 leading-snug">{meta.shortDescription}</div>
+                                  {meta.mechanicalEffect && (
+                                    <div className="text-xs text-cyan-300 font-medium leading-snug">
+                                      [{meta.mechanicalEffect}]
+                                    </div>
+                                  )}
                                   <div className="text-xs text-slate-400 font-mono-tabular">
                                     {offer.source === 'crew' ? 'Equipado na tripulação' : GEAR_PLACE[offer.category]} ·{' '}
                                     <span className="text-emerald-400">{formatTablePct(diffPct)}</span>

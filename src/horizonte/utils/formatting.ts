@@ -1,9 +1,11 @@
-import type { ExtractionClass, FactionTechStyle, PlayerCampaignState, Rarity, WeaponDamageType } from '../types/game';
+import type { ExtractionClass, FactionTechStyle, PlanetHazardType, PlayerCampaignState, Rarity, WeaponDamageType } from '../types/game';
 import {
   BLUEPRINTS_BY_ID,
+  CONSUMABLES_BY_ID,
   EXTRACTORS_BY_ID,
   HULLS_BY_ID,
   JUMP_DRIVES_BY_ID,
+  RESOURCES_BY_ID,
   SHIELDS_BY_ID,
   SUIT_GEAR_BY_ID,
   UTILITY_BY_ID,
@@ -179,38 +181,196 @@ export const SUIT_GEAR_CATEGORY_LABELS: Record<'protecao' | 'ferramenta' | 'dron
   tanque: 'Tanque de Expedição',
 };
 
-export function getEquipmentMeta(
-  category: 'weapon' | 'shield' | 'jumpDrive' | 'extractor' | 'utility' | 'suit' | 'hull' | 'blueprint',
+const HAZARD_LABELS: Record<PlanetHazardType, string> = {
+  calor: 'Calor extremo',
+  frio: 'Frio extremo',
+  radiacao: 'Radiação intensa',
+  toxicidade: 'Toxicidade',
+  pressao: 'Alta pressão',
+  fauna: 'Fauna predadora',
+  sombrio: 'Terror sombrio',
+  guarnicao_local: 'Guarnição local',
+  guarnicao_militar: 'Guarnição militar',
+};
+
+export type CanonicalItemCategory =
+  | 'resource'
+  | 'consumable'
+  | 'weapon'
+  | 'shield'
+  | 'jumpDrive'
+  | 'extractor'
+  | 'utility'
+  | 'suit'
+  | 'hull'
+  | 'blueprint';
+
+export interface CanonicalItemMeta {
+  id: string;
+  category: CanonicalItemCategory;
+  categoryLabel: string;
+  name: string;
+  rarity: Rarity;
+  factionStyle: FactionTechStyle;
+  shortDescription: string;
+  mechanicalEffect: string | null;
+  price: number;
+}
+
+export function getCanonicalItemMeta(
+  category: CanonicalItemCategory,
   id: string,
   activeTechCategory?: FactionTechStyle
-): { name: string; rarity: Rarity; factionStyle: FactionTechStyle; description: string; level?: number; statsLine: string } {
+): CanonicalItemMeta {
+  if (category === 'resource') {
+    const r = RESOURCES_BY_ID[id];
+    if (!r) {
+      return {
+        id,
+        category,
+        categoryLabel: 'Recurso',
+        name: id,
+        rarity: 'comum',
+        factionStyle: 'mercantil',
+        shortDescription: '',
+        mechanicalEffect: null,
+        price: 0,
+      };
+    }
+    return {
+      id: r.id,
+      category,
+      categoryLabel: 'Recurso',
+      name: r.name,
+      rarity: r.rarity,
+      factionStyle: r.factionStyle,
+      shortDescription: r.description,
+      mechanicalEffect: null,
+      price: r.basePrice,
+    };
+  }
+
+  if (category === 'consumable') {
+    const c = CONSUMABLES_BY_ID[id];
+    if (!c) {
+      return {
+        id,
+        category,
+        categoryLabel: 'Consumível',
+        name: id,
+        rarity: 'comum',
+        factionStyle: 'mercantil',
+        shortDescription: '',
+        mechanicalEffect: null,
+        price: 0,
+      };
+    }
+    const parts: string[] = [];
+    if (c.kind === 'combustivel') parts.push(`+${c.amount} Combustível`);
+    else if (c.kind === 'reparo') parts.push(`+${c.amount} Casco`);
+    else if (c.kind === 'escudo_desc') parts.push(`+${c.amount} Escudo em combate`);
+    else if (c.kind === 'sonda') parts.push('Escaneia 1 planeta à distância');
+    else if (c.kind === 'mantimentos') parts.push(`+${c.amount} Suprimentos`);
+    else if (c.kind === 'oxigenio' || c.kind === 'antidoto' || c.kind === 'saude') {
+      const hg = c.campaignEffect?.healthGain ?? c.amount;
+      if (hg > 0) parts.push(`+${hg} Saúde da tripulação`);
+      if (c.campaignEffect?.healthPotency) {
+        parts.push(`+${c.campaignEffect.healthPotency} Saúde Máxima`);
+      }
+    } else if (c.kind === 'especial_raca') {
+      if (c.combatEffect?.damageAllEnemies) parts.push(`${c.combatEffect.damageAllEnemies} Dano em área (combate)`);
+      if (c.combatEffect?.hullHeal) parts.push(`+${c.combatEffect.hullHeal} Casco (combate)`);
+      if (c.combatEffect?.shieldRestore) parts.push(`+${c.combatEffect.shieldRestore} Escudo (combate)`);
+      if (c.campaignEffect?.fuelGain) parts.push(`+${c.campaignEffect.fuelGain} Combustível`);
+      if (c.campaignEffect?.suppliesGain) parts.push(`+${c.campaignEffect.suppliesGain} Suprimentos`);
+      if (c.campaignEffect?.healthGain) parts.push(`+${c.campaignEffect.healthGain} Saúde`);
+      if (c.campaignEffect?.healthPotency) parts.push(`+${c.campaignEffect.healthPotency} Saúde Máxima`);
+    }
+    return {
+      id: c.id,
+      category,
+      categoryLabel: 'Consumível',
+      name: c.name,
+      rarity: c.rarity ?? 'comum',
+      factionStyle: c.factionStyle,
+      shortDescription: c.description,
+      mechanicalEffect: parts.length > 0 ? parts.join(' · ') : null,
+      price: c.price,
+    };
+  }
+
   if (category === 'weapon') {
     const w = WEAPONS_BY_ID[id];
-    if (!w) return { name: id, rarity: 'comum', factionStyle: 'militar', description: '', statsLine: '' };
+    if (!w) {
+      return {
+        id,
+        category,
+        categoryLabel: 'Arma',
+        name: id,
+        rarity: 'comum',
+        factionStyle: 'militar',
+        shortDescription: '',
+        mechanicalEffect: null,
+        price: 0,
+      };
+    }
     return {
+      id: w.id,
+      category,
+      categoryLabel: 'Arma',
       name: w.name,
       rarity: w.rarity,
       factionStyle: w.factionStyle,
-      level: w.attackLevel,
-      description: w.description,
-      statsLine: `${DAMAGE_TYPE_LABELS[w.damageType]} · ${w.dps} DPS · Alcance ${w.range} · ${w.fireRate}/s${w.canBombard ? ' · Bombardeio Orbital' : ''}`,
+      shortDescription: w.description,
+      mechanicalEffect: `${DAMAGE_TYPE_LABELS[w.damageType]} · ${w.dps} DPS · Alcance ${w.range} · ${w.fireRate}/s${w.canBombard ? ' · Bombardeio Orbital' : ''}`,
+      price: w.price,
     };
   }
+
   if (category === 'shield') {
     const s = SHIELDS_BY_ID[id];
-    if (!s) return { name: id, rarity: 'comum', factionStyle: 'militar', description: '', statsLine: '' };
+    if (!s) {
+      return {
+        id,
+        category,
+        categoryLabel: 'Escudo',
+        name: id,
+        rarity: 'comum',
+        factionStyle: 'militar',
+        shortDescription: '',
+        mechanicalEffect: null,
+        price: 0,
+      };
+    }
     const refl = s.reflectDamageRatio ? ` · Reflete ${Math.round(s.reflectDamageRatio * 100)}%` : '';
     return {
+      id: s.id,
+      category,
+      categoryLabel: 'Escudo',
       name: s.name,
       rarity: s.rarity,
       factionStyle: s.factionStyle,
-      description: s.description,
-      statsLine: `Escudo +${s.capacity} · Recarga ${s.rechargePerSec}/s · Mitigação L ${Math.round(s.mitigation.laser * 100)}% / C ${Math.round(s.mitigation.cinetica * 100)}% / P ${Math.round(s.mitigation.plasma * 100)}% / M ${Math.round(s.mitigation.missil * 100)}%${refl}`,
+      shortDescription: s.description,
+      mechanicalEffect: `+${s.capacity} Escudo · ${s.rechargePerSec}/s recarga · Mit. L ${Math.round(s.mitigation.laser * 100)}% / C ${Math.round(s.mitigation.cinetica * 100)}% / P ${Math.round(s.mitigation.plasma * 100)}% / M ${Math.round(s.mitigation.missil * 100)}%${refl}`,
+      price: s.price,
     };
   }
+
   if (category === 'jumpDrive') {
     const j = JUMP_DRIVES_BY_ID[id];
-    if (!j) return { name: id, rarity: 'comum', factionStyle: 'gasosa', description: '', statsLine: '' };
+    if (!j) {
+      return {
+        id,
+        category,
+        categoryLabel: 'Motor de Salto',
+        name: id,
+        rarity: 'comum',
+        factionStyle: 'gasosa',
+        shortDescription: '',
+        mechanicalEffect: null,
+        price: 0,
+      };
+    }
     const bonusLy =
       activeTechCategory && j.factionStyle === activeTechCategory
         ? Math.max(0, Math.round(j.jumpRangeLy * (1 + JUMP_RANGE_SYNERGY_PCT)) - j.jumpRangeLy)
@@ -218,88 +378,237 @@ export function getEquipmentMeta(
     const fuelSavingPct = Math.round((1 - j.fuelEfficiency) * 100);
     const fuelLabel =
       fuelSavingPct === 0
-        ? 'Consumo padrão (100%)'
+        ? 'Consumo padrão'
         : fuelSavingPct > 0
-          ? `-${fuelSavingPct}% Consumo de Combustível`
-          : `+${Math.abs(fuelSavingPct)}% Consumo de Combustível`;
+          ? `-${fuelSavingPct}% Combustível nos saltos`
+          : `+${Math.abs(fuelSavingPct)}% Combustível nos saltos`;
     return {
+      id: j.id,
+      category,
+      categoryLabel: 'Motor de Salto',
       name: j.name,
       rarity: j.rarity,
       factionStyle: j.factionStyle,
-      description: j.description,
-      statsLine: `Alcance ${formatJumpRange(j.jumpRangeLy, bonusLy)} · ${fuelLabel}`,
+      shortDescription: j.description,
+      mechanicalEffect: `Salto ${formatJumpRange(j.jumpRangeLy, bonusLy)} · ${fuelLabel}`,
+      price: j.price,
     };
   }
+
   if (category === 'extractor') {
     const e = EXTRACTORS_BY_ID[id];
-    if (!e) return { name: id, rarity: 'comum', factionStyle: 'silicoide', description: '', statsLine: '' };
-    const scopeLabel = e.extractorScope === 'nave' ? 'Extração de Nave (habilita extração)' : 'Extração Manual (Tripulação · potencializa)';
+    if (!e) {
+      return {
+        id,
+        category,
+        categoryLabel: 'Extrator',
+        name: id,
+        rarity: 'comum',
+        factionStyle: 'silicoide',
+        shortDescription: '',
+        mechanicalEffect: null,
+        price: 0,
+      };
+    }
+    const scopeLabel =
+      e.extractorScope === 'nave'
+        ? 'Nave (habilita extração)'
+        : 'Equipe (amplia extração)';
     return {
+      id: e.id,
+      category,
+      categoryLabel: e.extractorScope === 'nave' ? 'Extrator de Nave' : 'Extrator de Equipe',
       name: e.name,
       rarity: e.rarity,
       factionStyle: e.factionStyle,
-      level: e.techTier,
-      description: e.description,
-      statsLine: `${scopeLabel} · ${EXTRACTION_CLASS_LABELS[e.extractionClass]} · ${e.ratePerSec.toFixed(1)} un./s`,
+      shortDescription: e.description,
+      mechanicalEffect: `${scopeLabel} · ${EXTRACTION_CLASS_LABELS[e.extractionClass]} · ${e.ratePerSec.toFixed(1)} un./s`,
+      price: e.price,
     };
   }
+
   if (category === 'utility') {
     const u = UTILITY_BY_ID[id];
-    if (!u) return { name: id, rarity: 'comum', factionStyle: 'mercantil', description: '', statsLine: '' };
+    if (!u) {
+      return {
+        id,
+        category,
+        categoryLabel: 'Módulo Utilitário',
+        name: id,
+        rarity: 'comum',
+        factionStyle: 'mercantil',
+        shortDescription: '',
+        mechanicalEffect: null,
+        price: 0,
+      };
+    }
+    let effectText = '';
+    if (u.kind === 'carga') effectText = `+${u.bonusValue} Capacidade de Carga`;
+    else if (u.kind === 'tanque') effectText = `+${u.bonusValue} Combustível Máximo`;
+    else if (u.kind === 'scanner') effectText = 'Revela depósitos ocultos e sistemas vizinhos';
+    else if (u.kind === 'camuflagem') effectText = `-${Math.round(u.bonusValue * 100)}% chance de encontros hostis`;
+    else if (u.kind === 'dobra') effectText = `-${Math.round(u.bonusValue * 100)}% consumo de combustível nos saltos`;
     return {
+      id: u.id,
+      category,
+      categoryLabel: 'Módulo Utilitário',
       name: u.name,
       rarity: u.rarity,
       factionStyle: u.factionStyle,
-      description: u.description,
-      statsLine: `Módulo de Utilidade`,
+      shortDescription: u.description,
+      mechanicalEffect: effectText || null,
+      price: u.price,
     };
   }
+
   if (category === 'suit') {
     const g = SUIT_GEAR_BY_ID[id];
-    if (!g) return { name: id, rarity: 'comum', factionStyle: 'pesquisadores', description: '', statsLine: '' };
-    const kindLabel = SUIT_GEAR_CATEGORY_LABELS[g.category] ?? 'Equipamento';
-    const hazardLabels: Record<NonNullable<typeof g.hazardType>, string> = {
-      calor: 'Calor extremo',
-      frio: 'Frio extremo',
-      radiacao: 'Radiação intensa',
-      toxicidade: 'Toxicidade',
-      pressao: 'Alta pressão',
-      fauna: 'Fauna predadora',
-      sombrio: 'Terror sombrio',
-      guarnicao_local: 'Guarnição local',
-      guarnicao_militar: 'Guarnição militar',
-    };
+    if (!g) {
+      return {
+        id,
+        category,
+        categoryLabel: 'Equipamento de Equipe',
+        name: id,
+        rarity: 'comum',
+        factionStyle: 'pesquisadores',
+        shortDescription: '',
+        mechanicalEffect: null,
+        price: 0,
+      };
+    }
     const protLine = g.hazardType
-      ? ` · Inibe ${g.hazardReductionPct ?? 25}% (${hazardLabels[g.hazardType]})`
+      ? `Inibe ${g.hazardReductionPct ?? 25}% (${HAZARD_LABELS[g.hazardType]}) · `
       : '';
     return {
+      id: g.id,
+      category,
+      categoryLabel: SUIT_GEAR_CATEGORY_LABELS[g.category] ?? 'Equipamento de Equipe',
       name: g.name,
       rarity: g.rarity,
       factionStyle: g.factionStyle,
-      level: g.techTier,
-      description: g.description,
-      statsLine: `${kindLabel}${protLine} · Exploração em Solo +${g.explorationBonus} · Combate em Solo +${g.combatPower}`,
+      shortDescription: g.description,
+      mechanicalEffect: `${protLine}Exploração +${g.explorationBonus} · Combate +${g.combatPower}`,
+      price: g.price,
     };
   }
+
   if (category === 'hull') {
     const h = HULLS_BY_ID[id];
-    if (!h) return { name: id, rarity: 'comum', factionStyle: 'mercantil', description: '', statsLine: '' };
+    if (!h) {
+      return {
+        id,
+        category,
+        categoryLabel: 'Nave',
+        name: id,
+        rarity: 'comum',
+        factionStyle: 'mercantil',
+        shortDescription: '',
+        mechanicalEffect: null,
+        price: 0,
+      };
+    }
+    const maxExtractors =
+      h.rarity === 'comum' ? 1 : h.rarity === 'incomum' ? 2 : Math.max(6, h.extractionSlots);
     return {
+      id: h.id,
+      category,
+      categoryLabel: 'Nave',
       name: h.name,
       rarity: h.rarity,
       factionStyle: h.factionStyle,
-      description: h.description,
-      statsLine: `Casco ${h.maxHull} · Blindagem ${h.armor} · Compartimento ${h.cargoCapacity} · Comb. ${h.fuelCapacity} · Trip. ${h.activeCrewPosts}/${h.reserveQuarters}`,
+      shortDescription: h.description,
+      mechanicalEffect: `Casco ${h.maxHull} · Blindagem ${h.armor} · Carga ${h.cargoCapacity} · Comb. ${h.fuelCapacity} · Vel. ${h.speed} · Escudos ${h.defenseSlots} · Extr. ${maxExtractors} · Util. ${h.utilitySlots} · Trip. ${h.activeCrewPosts}+${h.reserveQuarters}`,
+      price: h.price,
     };
   }
+
   const bp = BLUEPRINTS_BY_ID[id];
-  if (!bp) return { name: id, rarity: 'comum', factionStyle: 'pesquisadores', description: '', statsLine: '' };
+  if (!bp) {
+    return {
+      id,
+      category,
+      categoryLabel: 'Projeto',
+      name: id,
+      rarity: 'comum',
+      factionStyle: 'pesquisadores',
+      shortDescription: '',
+      mechanicalEffect: null,
+      price: 0,
+    };
+  }
+  const targetMeta = getCanonicalItemMeta(bp.targetCategory, bp.targetId, activeTechCategory);
   return {
+    id: bp.id,
+    category,
+    categoryLabel: 'Projeto',
     name: bp.name,
-    rarity: bp.minPlanetLevel >= 4 ? 'lendário' : 'raro',
+    rarity: bp.rarity ?? targetMeta.rarity,
     factionStyle: bp.factionStyle,
-    level: bp.minPlanetLevel,
-    description: bp.description,
-    statsLine: `Requer civilização ${bp.minPlanetLevel}+`,
+    shortDescription: bp.description,
+    mechanicalEffect: `Forja ${targetMeta.name} (${bp.craftCredits.toLocaleString('pt-BR')} cr)${targetMeta.mechanicalEffect ? ` · ${targetMeta.mechanicalEffect}` : ''}`,
+    price: bp.price,
   };
 }
+
+export function getEquipmentMeta(
+  category: 'weapon' | 'shield' | 'jumpDrive' | 'extractor' | 'utility' | 'suit' | 'hull' | 'blueprint',
+  id: string,
+  activeTechCategory?: FactionTechStyle
+): { name: string; rarity: Rarity; factionStyle: FactionTechStyle; description: string; statsLine: string } {
+  const meta = getCanonicalItemMeta(category, id, activeTechCategory);
+  return {
+    name: meta.name,
+    rarity: meta.rarity,
+    factionStyle: meta.factionStyle,
+    description: meta.shortDescription,
+    statsLine: meta.mechanicalEffect ?? '',
+  };
+}
+
+/**
+ * Paleta canônica fixa para as 7 barras principais do HUD superior (e escudo),
+ * garantindo que cada métrica tenha sempre a mesma cor em qualquer tela do jogo.
+ */
+export const HUD_METRIC_COLORS = {
+  credits: {
+    bar: 'bg-amber-400',
+    text: 'text-amber-300',
+    icon: 'text-amber-400',
+  },
+  fuel: {
+    bar: 'bg-orange-400',
+    text: 'text-orange-300',
+    icon: 'text-orange-400',
+  },
+  hull: {
+    bar: 'bg-emerald-400',
+    text: 'text-emerald-300',
+    icon: 'text-emerald-400',
+  },
+  supplies: {
+    bar: 'bg-lime-400',
+    text: 'text-lime-300',
+    icon: 'text-lime-400',
+  },
+  crewHealth: {
+    bar: 'bg-rose-400',
+    text: 'text-rose-300',
+    icon: 'text-rose-400',
+  },
+  cargo: {
+    bar: 'bg-sky-400',
+    text: 'text-sky-300',
+    icon: 'text-sky-400',
+  },
+  cycle: {
+    bar: 'bg-violet-400',
+    text: 'text-violet-300',
+    icon: 'text-violet-400',
+  },
+  shield: {
+    bar: 'bg-cyan-400',
+    text: 'text-cyan-300',
+    icon: 'text-cyan-400',
+  },
+} as const;
+

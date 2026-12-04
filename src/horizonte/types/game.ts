@@ -292,7 +292,7 @@ export interface ConsumableDef {
   kind: 'combustivel' | 'reparo' | 'oxigenio' | 'escudo_desc' | 'sonda' | 'antidoto' | 'mantimentos' | 'especial_raca' | 'saude';
   amount: number;
   price: number;
-  rarity?: Exclude<Rarity, 'único'>;
+  rarity: Exclude<Rarity, 'único'>;
   factionStyle: FactionTechStyle;
   speciesExclusiveId?: string;
   factionExclusiveId?: string;
@@ -327,6 +327,7 @@ export interface BlueprintDef {
   craftCredits: number;
   requiredResources: Array<{ resourceId: string; qty: number }>;
   minPlanetLevel: number;
+  rarity: Exclude<Rarity, 'único'>;
   factionStyle: FactionTechStyle;
   speciesExclusiveId?: string;
   factionExclusiveId?: string;
@@ -500,6 +501,7 @@ export interface CrewMember {
   speciesId: string;
   role: CrewRole;
   skill: number; // 1..100
+  rarity?: Rarity;
   hireCost: number;
   status: 'ativo' | 'reserva';
 }

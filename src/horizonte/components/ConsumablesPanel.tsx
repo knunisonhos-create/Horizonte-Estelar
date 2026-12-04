@@ -3,18 +3,9 @@ import { FlaskConical, Fuel, Heart, HeartPulse, Package, Shield, Sparkles, Utens
 import type { ConsumableDef, PlayerCampaignState, Rarity } from '../types/game';
 import { CONSUMABLES_BY_ID } from '../data/items';
 import { compartmentUsed, computeCrewBonuses, computeShipDerivedStats } from '../engine/combat';
-import { RARITY_STYLES } from '../utils/formatting';
+import { getCanonicalItemMeta, HUD_METRIC_COLORS, RARITY_STYLES } from '../utils/formatting';
 import { EquipmentSprite } from './SpriteArt';
-import { TechCategoryBadge } from './TechCategoryBadge';
-
-const RarityBadge: React.FC<{ rarity: Rarity }> = ({ rarity }) => {
-  const st = RARITY_STYLES[rarity] ?? RARITY_STYLES.comum;
-  return (
-    <span className={`inline-flex items-center px-1.5 py-0.5 rounded border text-xs font-semibold capitalize ${st.badge}`}>
-      {st.label}
-    </span>
-  );
-};
+import { RarityBadge, TechCategoryBadge } from './TechCategoryBadge';
 
 interface ConsumablesPanelProps {
   campaign: PlayerCampaignState;
@@ -83,9 +74,9 @@ export const ConsumablesPanel: React.FC<ConsumablesPanelProps> = ({
   );
 
   return (
-    <div className="h-full flex flex-col gap-2.5 p-2.5 sm:p-3 bg-[#060a14] text-slate-100 select-none overflow-hidden">
+    <div className="h-full flex flex-col gap-2.5 p-2.5 sm:p-3 bg-[#152036] text-slate-100 select-none overflow-hidden">
       {/* Header & Quick Status Card */}
-      <section className="shrink-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
+      <section className="shrink-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h2 className="font-display text-2xl font-bold text-white flex items-center gap-2">
@@ -111,19 +102,19 @@ export const ConsumablesPanel: React.FC<ConsumablesPanelProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono-tabular">
           <div className="bg-slate-950/85 border border-slate-800 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-slate-300">
-              <Heart className="w-4 h-4 text-emerald-400 shrink-0" />
+              <Heart className={`w-4 h-4 ${HUD_METRIC_COLORS.hull.icon} shrink-0`} />
               Casco
             </span>
-            <strong className="text-emerald-300">
+            <strong className={HUD_METRIC_COLORS.hull.text}>
               {Math.round(ship.currentHull)}/{shipStats.maxHull}
             </strong>
           </div>
           <div className="bg-slate-950/85 border border-slate-800 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-slate-300">
-              <Shield className="w-4 h-4 text-cyan-400 shrink-0" />
+              <Shield className={`w-4 h-4 ${HUD_METRIC_COLORS.shield.icon} shrink-0`} />
               Escudo
             </span>
-            <strong className="text-cyan-300">
+            <strong className={HUD_METRIC_COLORS.shield.text}>
               {shipStats.maxShield > 0
                 ? `${Math.round(ship.currentShield)}/${shipStats.maxShield}`
                 : 'Sem módulo'}
@@ -131,37 +122,37 @@ export const ConsumablesPanel: React.FC<ConsumablesPanelProps> = ({
           </div>
           <div className="bg-slate-950/85 border border-slate-800 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-slate-300">
-              <Fuel className="w-4 h-4 text-amber-400 shrink-0" />
+              <Fuel className={`w-4 h-4 ${HUD_METRIC_COLORS.fuel.icon} shrink-0`} />
               Combustível
             </span>
-            <strong className="text-amber-300">
+            <strong className={HUD_METRIC_COLORS.fuel.text}>
               {Math.round(campaign.fuel)}/{shipStats.fuelCapacity}
             </strong>
           </div>
           <div className="bg-slate-950/85 border border-slate-800 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-slate-300">
-              <Utensils className="w-4 h-4 text-lime-400 shrink-0" />
+              <Utensils className={`w-4 h-4 ${HUD_METRIC_COLORS.supplies.icon} shrink-0`} />
               Suprimentos
             </span>
-            <strong className={campaign.supplies < 100 ? 'text-amber-300' : 'text-lime-300'}>
+            <strong className={HUD_METRIC_COLORS.supplies.text}>
               {Math.round(campaign.supplies)} un.
             </strong>
           </div>
           <div className="bg-slate-950/85 border border-slate-800 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-slate-300">
-              <HeartPulse className="w-4 h-4 text-rose-400 shrink-0" />
+              <HeartPulse className={`w-4 h-4 ${HUD_METRIC_COLORS.crewHealth.icon} shrink-0`} />
               Saúde Trip.
             </span>
-            <strong className={crewHealth < 50 ? 'text-rose-400' : 'text-rose-200'}>
+            <strong className={HUD_METRIC_COLORS.crewHealth.text}>
               {crewHealth}/{maxHealth}
             </strong>
           </div>
           <div className="bg-slate-950/85 border border-slate-800 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-slate-300">
-              <Package className="w-4 h-4 text-sky-400 shrink-0" />
+              <Package className={`w-4 h-4 ${HUD_METRIC_COLORS.cargo.icon} shrink-0`} />
               Compartimento
             </span>
-            <strong className="text-sky-300">
+            <strong className={HUD_METRIC_COLORS.cargo.text}>
               {cargoTotal}/{shipStats.cargoCapacity}
             </strong>
           </div>
@@ -212,38 +203,44 @@ export const ConsumablesPanel: React.FC<ConsumablesPanelProps> = ({
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {filteredEntries.map(({ id, qty, def }) => {
-              const rarity = def.rarity ?? 'comum';
+              const meta = getCanonicalItemMeta('consumable', id, bonuses.activeTechCategory);
+              const rStyle = RARITY_STYLES[meta.rarity] ?? RARITY_STYLES.comum;
               const isDamageItem = Boolean(def.combatEffect?.damageAllEnemies);
               const onCooldown = isDamageItem && damageItemCooldownSec > 0;
               return (
                 <div
                   key={id}
-                  className="bg-slate-950/90 border border-slate-800 rounded-xl p-3 flex flex-col justify-between gap-2.5 shadow-md"
+                  className={`bg-slate-950/90 border rounded-xl p-3 flex flex-col justify-between gap-2.5 shadow-md ${rStyle.border}`}
                 >
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <div className="flex items-start gap-2.5">
                       <EquipmentSprite category="consumable" itemId={id} size={38} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-1.5">
-                          <span className="font-semibold text-white text-sm leading-snug">
-                            {def.name}
+                          <span className={`font-semibold text-sm leading-snug ${rStyle.text}`}>
+                            {meta.name}
                           </span>
                           <span className="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/40 text-cyan-200 font-mono-tabular text-xs font-bold shrink-0">
                             ×{qty}
                           </span>
                         </div>
                         <div className="flex items-center gap-1 flex-wrap mt-1">
+                          <RarityBadge rarity={meta.rarity} />
                           <TechCategoryBadge
-                            category={def.factionStyle}
+                            category={meta.factionStyle}
                             activeCategory={bonuses.activeTechCategory}
                             bonusText="+35%"
                             compact
                           />
-                          <RarityBadge rarity={rarity} />
                         </div>
                       </div>
                     </div>
-                    <p className="text-sm text-slate-300 leading-snug">{def.description}</p>
+                    <p className="text-xs text-slate-300 leading-snug">{meta.shortDescription}</p>
+                    {meta.mechanicalEffect && (
+                      <div className="text-xs text-cyan-300 font-medium leading-snug">
+                        [{meta.mechanicalEffect}]
+                      </div>
+                    )}
                   </div>
 
                   <button

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Compass,
-  Flag,
   Heart,
   Radio,
   Shield,
@@ -15,8 +14,9 @@ import { getEnemyCombatShieldRegenPerSec, TECH_SYNERGY_BONUS, type CrewBonuses }
 import { FACTIONS_BY_ID } from '../data/lifeforms';
 import { CONSUMABLES_BY_ID, HULLS_BY_ID } from '../data/items';
 import { SPECIAL_ABILITIES_BY_ID } from '../data/originPerks';
-import { EquipmentSprite, HullSprite } from './SpriteArt';
-import { TechCategoryBadge } from './TechCategoryBadge';
+import { EquipmentSprite, FactionFlag, HullSprite } from './SpriteArt';
+import { RarityBadge, TechCategoryBadge } from './TechCategoryBadge';
+import { getCanonicalItemMeta, HUD_METRIC_COLORS, RARITY_STYLES } from '../utils/formatting';
 
 export interface FleeState {
   active: boolean;
@@ -106,8 +106,7 @@ export const CombatPanel: React.FC<CombatPanelProps> = ({
   const shieldPct =
     maxShield > 0 ? Math.max(0, Math.min(100, (activeShip.currentShield / maxShield) * 100)) : 0;
 
-  const hullColorClass =
-    hullPct > 55 ? 'bg-emerald-400' : hullPct > 28 ? 'bg-amber-400' : 'bg-rose-500';
+  const hullColorClass = HUD_METRIC_COLORS.hull.bar;
 
   const repairQty = consumables['kit_reparo'] ?? 0;
   const shieldQty = consumables['escudo_descartavel'] ?? 0;
@@ -148,9 +147,9 @@ export const CombatPanel: React.FC<CombatPanelProps> = ({
   const fleeRemSec = fleeState ? Math.max(0, fleeState.durationSec - fleeState.elapsedSec) : 5;
 
   return (
-    <div className="h-full flex flex-col gap-2.5 p-2.5 sm:p-3 bg-[#060a14] border-l border-slate-800 text-slate-100 select-none overflow-hidden">
+    <div className="h-full flex flex-col gap-2.5 p-2.5 sm:p-3 bg-[#152036] text-slate-100 select-none overflow-hidden">
       {/* CARD 1: Non-minimizable Combat Integrity & Flee Telemetry Card */}
-      <section className="shrink-0 bg-[#0b1222] border border-rose-500/45 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
+      <section className="shrink-0 bg-[#1b2944]/95 border border-rose-500/45 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <HullSprite hullId={activeShip.hullId} size={42} colorOverride={shipColor} />
@@ -167,17 +166,28 @@ export const CombatPanel: React.FC<CombatPanelProps> = ({
               <div className="text-xs text-slate-300 flex items-center gap-1.5 flex-wrap mt-0.5">
                 <span className="font-semibold text-white truncate">{activeShip.customName}</span>
                 {shipFac && (
-                  <span className="inline-flex items-center gap-1 text-xs" style={{ color: shipColor }}>
-                    <Flag className="w-3.5 h-3.5" />
+                  <span className="inline-flex items-center gap-1.5 text-xs" style={{ color: shipColor }}>
+                    <FactionFlag factionId={shipFac.id} color={shipColor} size={20} />
                     {shipFac.name}
                   </span>
                 )}
-                {typeof attackLevel === 'number' && (
+                {activeShip.weaponId ? (() => {
+                  const wMeta = getCanonicalItemMeta('weapon', activeShip.weaponId, bonuses.activeTechCategory);
+                  return (
+                    <span className="inline-flex items-center gap-1 flex-wrap">
+                      <RarityBadge rarity={wMeta.rarity} />
+                      {typeof combatScore === 'number' && (
+                        <span className="px-1.5 py-0.5 rounded border border-rose-500/40 bg-rose-950/50 text-rose-200 text-xs font-mono-tabular font-semibold">
+                          {combatScore} pts
+                        </span>
+                      )}
+                    </span>
+                  );
+                })() : typeof combatScore === 'number' ? (
                   <span className="px-1.5 py-0.5 rounded border border-rose-500/40 bg-rose-950/50 text-rose-200 text-xs font-mono-tabular font-semibold">
-                    Nível de Ataque {attackLevel}
-                    {typeof combatScore === 'number' ? ` (${combatScore})` : ''}
+                    {combatScore} pts
                   </span>
-                )}
+                ) : null}
                 <TechCategoryBadge category={bonuses.activeTechCategory} compact />
               </div>
             </div>
@@ -200,10 +210,10 @@ export const CombatPanel: React.FC<CombatPanelProps> = ({
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1 text-slate-300 font-medium">
-                <Heart className="w-3.5 h-3.5 text-emerald-400" />
+                <Heart className={`w-3.5 h-3.5 ${HUD_METRIC_COLORS.hull.icon}`} />
                 Seu Casco
               </span>
-              <span className="font-mono-tabular font-semibold text-white">
+              <span className={`font-mono-tabular font-semibold ${HUD_METRIC_COLORS.hull.text}`}>
                 {Math.max(0, Math.ceil(activeShip.currentHull))}/{maxHull}
               </span>
             </div>
@@ -215,17 +225,17 @@ export const CombatPanel: React.FC<CombatPanelProps> = ({
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1 text-slate-300 font-medium">
-                <Shield className="w-3.5 h-3.5 text-cyan-400" />
+                <Shield className={`w-3.5 h-3.5 ${HUD_METRIC_COLORS.shield.icon}`} />
                 Seu Escudo
               </span>
-              <span className="font-mono-tabular font-semibold text-cyan-200">
+              <span className={`font-mono-tabular font-semibold ${HUD_METRIC_COLORS.shield.text}`}>
                 {noShieldModule
                   ? 'Sem módulo'
                   : `${Math.max(0, Math.ceil(activeShip.currentShield))}/${maxShield}`}
               </span>
             </div>
             <div className="h-2 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
-              <div className="h-full bg-cyan-400 transition-all duration-150" style={{ width: `${shieldPct}%` }} />
+              <div className={`h-full ${HUD_METRIC_COLORS.shield.bar} transition-all duration-150`} style={{ width: `${shieldPct}%` }} />
             </div>
           </div>
         </div>
@@ -273,9 +283,10 @@ export const CombatPanel: React.FC<CombatPanelProps> = ({
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: faction?.color ?? '#f43f5e' }}
+                    <FactionFlag
+                      factionId={enemy.factionId}
+                      color={faction?.color ?? '#f43f5e'}
+                      size={22}
                     />
                     <span className="font-semibold text-white truncate">{enemy.name}</span>
                     <span className="text-xs text-slate-400 font-mono-tabular shrink-0">
@@ -349,7 +360,7 @@ export const CombatPanel: React.FC<CombatPanelProps> = ({
       </section>
 
       {/* CARD 2: Tab Bar + Instant Flee Button */}
-      <section className="shrink-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-2 flex flex-wrap items-center justify-between gap-1.5">
+      <section className="shrink-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-2xl p-2 flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -406,7 +417,7 @@ export const CombatPanel: React.FC<CombatPanelProps> = ({
       </section>
 
       {/* CARD 3: Scrollable Active Tab Content */}
-      <section className="flex-1 min-h-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-3.5 overflow-y-auto space-y-3 text-sm">
+      <section className="flex-1 min-h-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-2xl p-3.5 overflow-y-auto space-y-3 text-sm">
         {tab === 'arsenal' && (
           <>
             {planetaryDefense && (
@@ -482,75 +493,89 @@ export const CombatPanel: React.FC<CombatPanelProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <button
-                type="button"
-                disabled={!canUseRepair}
-                onClick={() => onUseConsumable('kit_reparo')}
-                className={`min-h-[54px] flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
-                  canUseRepair
-                    ? 'bg-emerald-950/50 border-emerald-500/60 hover:bg-emerald-900/60 text-white cursor-pointer'
-                    : 'bg-slate-950/80 border-slate-800 text-slate-500 cursor-not-allowed'
-                }`}
-              >
-                <EquipmentSprite category="consumable" itemId="kit_reparo" size={32} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1 font-semibold text-[18px] leading-tight">
-                    <span className="truncate">Kit de Reparo</span>
-                    <span className="font-mono-tabular text-emerald-300 shrink-0">×{repairQty}</span>
-                  </div>
-                  <div className="flex items-center gap-1 flex-wrap mt-1">
-                    {repairDef && (
-                      <TechCategoryBadge
-                        category={repairDef.factionStyle}
-                        activeCategory={bonuses.activeTechCategory}
-                        bonusText="+35%"
-                        compact
-                      />
-                    )}
-                    <span className="text-sm text-slate-400 truncate">
-                      {repairQty <= 0 ? 'Sem estoque' : hullFull ? 'Casco cheio' : `+${repairAmount} Casco imediato`}
-                    </span>
-                  </div>
-                </div>
-              </button>
+              {(() => {
+                const repairMeta = getCanonicalItemMeta('consumable', 'kit_reparo', bonuses.activeTechCategory);
+                const shieldMeta = getCanonicalItemMeta('consumable', 'escudo_descartavel', bonuses.activeTechCategory);
+                return (
+                  <>
+                    <button
+                      type="button"
+                      disabled={!canUseRepair}
+                      onClick={() => onUseConsumable('kit_reparo')}
+                      className={`min-h-[64px] flex items-start gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
+                        canUseRepair
+                          ? 'bg-emerald-950/50 border-emerald-500/60 hover:bg-emerald-900/60 text-white cursor-pointer'
+                          : 'bg-slate-950/80 border-slate-800 text-slate-500 cursor-not-allowed'
+                      }`}
+                    >
+                      <EquipmentSprite category="consumable" itemId="kit_reparo" size={32} />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center justify-between gap-1 font-semibold text-sm leading-tight">
+                          <span className="truncate">{repairMeta.name}</span>
+                          <span className="font-mono-tabular text-emerald-300 shrink-0">×{repairQty}</span>
+                        </div>
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <RarityBadge rarity={repairMeta.rarity} />
+                          <TechCategoryBadge
+                            category={repairMeta.factionStyle}
+                            activeCategory={bonuses.activeTechCategory}
+                            bonusText="+35%"
+                            compact
+                          />
+                        </div>
+                        <div className="text-xs text-slate-300 leading-snug">{repairMeta.shortDescription}</div>
+                        <div className="text-xs text-cyan-300 font-medium leading-snug">
+                          [{repairMeta.mechanicalEffect}]
+                        </div>
+                        <div className="text-xs text-slate-400">
+                          {repairQty <= 0 ? 'Sem estoque' : hullFull ? 'Casco cheio' : `Efetivo: +${repairAmount} Casco`}
+                        </div>
+                      </div>
+                    </button>
 
-              <button
-                type="button"
-                disabled={!canUseShield}
-                onClick={() => onUseConsumable('escudo_descartavel')}
-                className={`min-h-[54px] flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
-                  canUseShield
-                    ? 'bg-cyan-950/50 border-cyan-500/60 hover:bg-cyan-900/60 text-white cursor-pointer'
-                    : 'bg-slate-950/80 border-slate-800 text-slate-500 cursor-not-allowed'
-                }`}
-              >
-                <EquipmentSprite category="consumable" itemId="escudo_descartavel" size={32} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1 font-semibold text-[18px] leading-tight">
-                    <span className="truncate">Capacitor de Escudo</span>
-                    <span className="font-mono-tabular text-cyan-300 shrink-0">×{shieldQty}</span>
-                  </div>
-                  <div className="flex items-center gap-1 flex-wrap mt-1">
-                    {shieldDef && (
-                      <TechCategoryBadge
-                        category={shieldDef.factionStyle}
-                        activeCategory={bonuses.activeTechCategory}
-                        bonusText="+35%"
-                        compact
-                      />
-                    )}
-                    <span className="text-sm text-slate-400 truncate">
-                      {shieldQty <= 0
-                        ? 'Sem estoque'
-                        : noShieldModule
-                        ? 'Sem módulo de escudo'
-                        : shieldFull
-                        ? 'Escudo cheio'
-                        : `+${shieldAmount} Escudo imediato`}
-                    </span>
-                  </div>
-                </div>
-              </button>
+                    <button
+                      type="button"
+                      disabled={!canUseShield}
+                      onClick={() => onUseConsumable('escudo_descartavel')}
+                      className={`min-h-[64px] flex items-start gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
+                        canUseShield
+                          ? 'bg-cyan-950/50 border-cyan-500/60 hover:bg-cyan-900/60 text-white cursor-pointer'
+                          : 'bg-slate-950/80 border-slate-800 text-slate-500 cursor-not-allowed'
+                      }`}
+                    >
+                      <EquipmentSprite category="consumable" itemId="escudo_descartavel" size={32} />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center justify-between gap-1 font-semibold text-sm leading-tight">
+                          <span className="truncate">{shieldMeta.name}</span>
+                          <span className="font-mono-tabular text-cyan-300 shrink-0">×{shieldQty}</span>
+                        </div>
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <RarityBadge rarity={shieldMeta.rarity} />
+                          <TechCategoryBadge
+                            category={shieldMeta.factionStyle}
+                            activeCategory={bonuses.activeTechCategory}
+                            bonusText="+35%"
+                            compact
+                          />
+                        </div>
+                        <div className="text-xs text-slate-300 leading-snug">{shieldMeta.shortDescription}</div>
+                        <div className="text-xs text-cyan-300 font-medium leading-snug">
+                          [{shieldMeta.mechanicalEffect}]
+                        </div>
+                        <div className="text-xs text-slate-400">
+                          {shieldQty <= 0
+                            ? 'Sem estoque'
+                            : noShieldModule
+                            ? 'Sem módulo de escudo'
+                            : shieldFull
+                            ? 'Escudo cheio'
+                            : `Efetivo: +${shieldAmount} Escudo`}
+                        </div>
+                      </div>
+                    </button>
+                  </>
+                );
+              })()}
             </div>
 
             {raceConsumables.length > 0 && (
@@ -560,6 +585,8 @@ export const CombatPanel: React.FC<CombatPanelProps> = ({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {raceConsumables.map(({ def, qty }) => {
+                    const meta = getCanonicalItemMeta('consumable', def.id, bonuses.activeTechCategory);
+                    const rStyle = RARITY_STYLES[meta.rarity] ?? RARITY_STYLES.comum;
                     const isDamageItem = Boolean(def.combatEffect?.damageAllEnemies);
                     const onCooldown = isDamageItem && damageItemCooldownSec > 0;
                     const remSec = Math.ceil(damageItemCooldownSec);
@@ -569,38 +596,44 @@ export const CombatPanel: React.FC<CombatPanelProps> = ({
                         type="button"
                         disabled={onCooldown}
                         onClick={() => onUseConsumable(def.id)}
-                        className={`w-full min-h-[52px] flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
+                        className={`w-full min-h-[64px] flex items-start gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
                           onCooldown
                             ? 'border-slate-800 bg-slate-950/80 text-slate-500 cursor-not-allowed'
                             : 'border-amber-500/50 bg-amber-950/35 hover:bg-amber-900/45 text-white cursor-pointer'
                         }`}
                       >
                         <EquipmentSprite category="consumable" itemId={def.id} size={32} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1 font-semibold flex-wrap text-[18px] leading-tight">
-                            <span className={`truncate ${onCooldown ? 'text-slate-400' : 'text-amber-200'}`}>
-                              {def.name}
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center justify-between gap-1 font-semibold text-sm leading-tight">
+                            <span className={`truncate ${onCooldown ? 'text-slate-400' : rStyle.text}`}>
+                              {meta.name}
                             </span>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <TechCategoryBadge
-                                category={def.factionStyle}
-                                activeCategory={bonuses.activeTechCategory}
-                                bonusText="+35%"
-                                compact
-                              />
-                              {onCooldown && (
-                                <span className="px-1.5 py-0.5 rounded border border-rose-500/45 bg-rose-950/60 text-rose-200 text-xs font-mono-tabular font-bold">
-                                  Recarga {remSec}s
-                                </span>
-                              )}
-                              <span className="font-mono-tabular text-amber-300">×{qty}</span>
-                            </div>
+                            <span className="font-mono-tabular text-amber-300 shrink-0">×{qty}</span>
                           </div>
-                          <div className="text-sm text-slate-300 leading-snug mt-0.5">
+                          <div className="flex items-center gap-1 flex-wrap">
+                            <RarityBadge rarity={meta.rarity} />
+                            <TechCategoryBadge
+                              category={meta.factionStyle}
+                              activeCategory={bonuses.activeTechCategory}
+                              bonusText="+35%"
+                              compact
+                            />
+                            {onCooldown && (
+                              <span className="px-1.5 py-0.5 rounded border border-rose-500/45 bg-rose-950/60 text-rose-200 text-xs font-mono-tabular font-bold">
+                                Recarga {remSec}s
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-slate-300 leading-snug">
                             {onCooldown
-                              ? `Aguarde ${remSec}s para reutilizar itens de dano em combate.`
-                              : def.description}
+                              ? `Aguarde ${remSec}s para reutilizar itens de dano.`
+                              : meta.shortDescription}
                           </div>
+                          {meta.mechanicalEffect && (
+                            <div className="text-xs text-cyan-300 font-medium leading-snug">
+                              [{meta.mechanicalEffect}]
+                            </div>
+                          )}
                         </div>
                       </button>
                     );

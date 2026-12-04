@@ -20,7 +20,7 @@ import {
   Plus,
   Award,
 } from 'lucide-react';
-import type { CharacterAttributeId, CrewRole, InventoryItemRecord, OwnedShip, PlayerCampaignState, Rarity } from '../types/game';
+import type { CharacterAttributeId, CrewRole, InventoryItemRecord, OwnedShip, PlayerCampaignState } from '../types/game';
 import {
   CONSUMABLES_BY_ID,
   EXTRACTORS_BY_ID,
@@ -62,15 +62,15 @@ import { FACTION_VAULT_FEE_PER_ITEM, factionVaultFee, factionVaultItemCount, nor
 import {
   EXTRACTION_CLASS_LABELS,
   formatJumpRange,
-  getEquipmentMeta,
-  getLevelStyle,
+  getCanonicalItemMeta,
+  HUD_METRIC_COLORS,
   RARITY_STYLES,
   SUIT_GEAR_CATEGORY_LABELS,
   TECH_CATEGORY_META,
 } from '../utils/formatting';
 import { CreatureCard } from './CreatureCard';
-import { CrewPortraitSprite, EquipmentSprite, HullSprite, ResourceSprite } from './SpriteArt';
-import { TechCategoryBadge } from './TechCategoryBadge';
+import { CrewPortraitSprite, EquipmentSprite, FactionFlag, HullSprite, ResourceSprite } from './SpriteArt';
+import { RarityBadge, TechCategoryBadge } from './TechCategoryBadge';
 
 const ROLE_INFO: Record<CrewRole, { label: string; desc: string }> = {
   piloto_navegador: { label: 'Piloto Navegador', desc: 'Reduz consumo de combustível em saltos e voos' },
@@ -90,15 +90,6 @@ const CATEGORY_LABELS: Record<string, string> = {
   extractor: 'Extrator',
   utility: 'Utilidade',
   suit: 'Traje & Solo',
-};
-
-const RarityBadge: React.FC<{ rarity: Rarity }> = ({ rarity }) => {
-  const st = RARITY_STYLES[rarity] ?? RARITY_STYLES.comum;
-  return (
-    <span className={`inline-flex items-center px-1.5 py-0.5 rounded border text-xs font-semibold capitalize ${st.badge}`}>
-      {st.label}
-    </span>
-  );
 };
 
 const vaultButtonClass =
@@ -211,7 +202,10 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
   const hull = HULLS_BY_ID[ship.hullId];
   const jumpDrive = ship.jumpDriveId ? JUMP_DRIVES_BY_ID[ship.jumpDriveId] : undefined;
   const hullStyle = RARITY_STYLES[hull.rarity] ?? RARITY_STYLES.comum;
-  const atkStyle = getLevelStyle(stats.attackLevel, 'attack');
+  const hullMeta = getCanonicalItemMeta('hull', hull.id, bonuses.activeTechCategory);
+  const weaponMeta = ship.weaponId
+    ? getCanonicalItemMeta('weapon', ship.weaponId, bonuses.activeTechCategory)
+    : null;
   const shipFac = FACTIONS_BY_ID[ship.factionId ?? campaign.chosenFactionId];
   const shipColor = ship.color ?? shipFac?.color ?? hull.color ?? '#38bdf8';
 
@@ -351,55 +345,51 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
   const equipShip = campaign.ships.find((entry) => entry.uid === equipShipUid) ?? ship;
 
   return (
-    <div className="h-full flex flex-col gap-2.5 p-2.5 sm:p-3 bg-[#060a14] border-l border-slate-800 text-slate-100 select-none overflow-hidden">
+    <div className="h-full flex flex-col gap-2.5 p-2.5 sm:p-3 bg-[#152036] text-slate-100 select-none overflow-hidden">
       {/* CARD 1: Non-minimizable Hero Card */}
       <section
-        className="shrink-0 bg-[#0b1222] border rounded-2xl p-3.5 shadow-lg"
+        className="shrink-0 bg-[#1b2944]/95 border rounded-2xl p-3.5 shadow-lg"
         style={{ borderColor: `${shipColor}66` }}
       >
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex items-start gap-3 min-w-0">
             <HullSprite hullId={ship.hullId} size={48} colorOverride={shipColor} />
             <div className="min-w-0">
-              <div className="flex items-baseline gap-1.5 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <h2 className="font-display text-2xl font-bold text-white truncate">
                   {ship.customName}
                 </h2>
-                <span className="text-xs text-slate-500">-</span>
-                <span className={`text-xs font-semibold ${hullStyle.text}`}>{hull.name}</span>
-                <span className="text-xs text-slate-500">-</span>
-                <span className={`text-xs font-semibold capitalize ${hullStyle.text}`}>
-                  {hullStyle.label}
-                </span>
-                {shipFac && (
-                  <>
-                    <span className="text-xs text-slate-500">-</span>
-                    <span
-                      className="inline-flex items-center gap-1 text-xs font-semibold"
-                      style={{ color: shipColor }}
-                    >
-                      <Flag className="w-3 h-3 shrink-0" />
-                      {shipFac.name}
-                    </span>
-                  </>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                <span className={`text-sm font-semibold ${hullStyle.text}`}>({hullMeta.name})</span>
+                <RarityBadge rarity={hullMeta.rarity} />
                 <TechCategoryBadge
-                  category={hull.factionStyle}
+                  category={hullMeta.factionStyle}
                   activeCategory={stats.techSynergy.activeTechCategory}
                   bonusText="+10% Casco · +15% Vel."
                 />
-                {hull.factionStyle !== stats.techSynergy.activeTechCategory && (
-                  <span className="text-xs text-slate-400">
-                    Tipo da Raça:{' '}
-                    <strong className={TECH_CATEGORY_META[stats.techSynergy.activeTechCategory].text}>
-                      {TECH_CATEGORY_META[stats.techSynergy.activeTechCategory].shortLabel}
-                    </strong>
+                {shipFac && (
+                  <span
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold"
+                    style={{ color: shipColor }}
+                  >
+                    <FactionFlag factionId={shipFac.id} color={shipColor} size={22} />
+                    {shipFac.name}
                   </span>
                 )}
               </div>
-              <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">{hull.description}</p>
+              {hull.factionStyle !== stats.techSynergy.activeTechCategory && (
+                <div className="text-xs text-slate-400 mt-1">
+                  Tipo da Raça:{' '}
+                  <strong className={TECH_CATEGORY_META[stats.techSynergy.activeTechCategory].text}>
+                    {TECH_CATEGORY_META[stats.techSynergy.activeTechCategory].shortLabel}
+                  </strong>
+                </div>
+              )}
+              <p className="text-sm text-slate-300 mt-1 leading-snug">{hullMeta.shortDescription}</p>
+              {hullMeta.mechanicalEffect && (
+                <div className="text-xs text-cyan-300 font-medium leading-snug mt-0.5">
+                  [{hullMeta.mechanicalEffect}]
+                </div>
+              )}
             </div>
           </div>
           <button
@@ -413,7 +403,7 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
       </section>
 
       {/* CARD 2: Action Tabs Card */}
-      <section className="shrink-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-2 flex flex-wrap gap-1.5">
+      <section className="shrink-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-2xl p-2 flex flex-wrap gap-1.5">
         <button
           type="button"
           data-tutorial-id="ship-tab-nave"
@@ -504,7 +494,7 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
       </section>
 
       {/* CARD 3: Scrollable Active Content Card */}
-      <section data-tutorial-scroll="ship-body" className="flex-1 min-h-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-3.5 overflow-y-auto space-y-4 text-sm">
+      <section data-tutorial-scroll="ship-body" className="flex-1 min-h-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-2xl p-3.5 overflow-y-auto space-y-4 text-sm">
         {tab === 'nave' && (
           <>
             {/* Combat Score & Core Engineering Specs */}
@@ -515,9 +505,13 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                   Engenharia & Combate
                 </h3>
                 <div className="flex items-center gap-1.5">
-                  <span className={`px-2 py-0.5 rounded border text-xs font-semibold font-mono-tabular ${atkStyle.badge}`}>
-                    Nível de Ataque {stats.attackLevel}
-                  </span>
+                  {weaponMeta ? (
+                    <RarityBadge rarity={weaponMeta.rarity} />
+                  ) : (
+                    <span className="px-2 py-0.5 rounded border border-slate-700 bg-slate-900 text-xs text-slate-400 font-semibold">
+                      Sem Arma
+                    </span>
+                  )}
                   <span className="font-mono-tabular text-sm font-bold text-amber-300">
                     {stats.combatScore} pts
                   </span>
@@ -525,13 +519,13 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-300 pt-1">
-                {/* 1. Nível de Ataque & DPS Total */}
+                {/* 1. Poder de Fogo & DPS Total */}
                 <div className="bg-slate-900/60 border border-slate-800/80 rounded-lg px-2.5 py-2 flex items-center gap-2">
                   <Crosshair className="w-4 h-4 text-rose-400 shrink-0" />
                   <div className="min-w-0">
-                    <div className="text-xs text-slate-400">Nível de Ataque & DPS Total</div>
+                    <div className="text-xs text-slate-400">Poder de Fogo & DPS Total</div>
                     <strong className="text-sm text-rose-300 font-mono-tabular">
-                      Nível {stats.attackLevel} · {stats.dps} DPS
+                      {stats.dps} DPS{weaponMeta ? ` · ${weaponMeta.name}` : ''}
                     </strong>
                   </div>
                 </div>
@@ -549,11 +543,11 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
 
                 {/* 3. Casco & Blindagem */}
                 <div className="bg-slate-900/60 border border-slate-800/80 rounded-lg px-2.5 py-2 flex items-center gap-2">
-                  <HeartPulse className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <HeartPulse className={`w-4 h-4 ${HUD_METRIC_COLORS.hull.icon} shrink-0`} />
                   <div className="min-w-0">
                     <div className="text-xs text-slate-400">Casco & Blindagem</div>
                     <div className="text-sm">
-                      <strong className="text-emerald-300 font-mono-tabular">
+                      <strong className={`${HUD_METRIC_COLORS.hull.text} font-mono-tabular`}>
                         {Math.round(ship.currentHull)}/{stats.maxHull}
                       </strong>{' '}
                       <span className="text-slate-400 text-xs">
@@ -565,11 +559,11 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
 
                 {/* 4. Escudos */}
                 <div className="bg-slate-900/60 border border-slate-800/80 rounded-lg px-2.5 py-2 flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <Shield className={`w-4 h-4 ${HUD_METRIC_COLORS.shield.icon} shrink-0`} />
                   <div className="min-w-0">
                     <div className="text-xs text-slate-400">Escudos & Recarga</div>
                     <div className="text-sm">
-                      <strong className="text-cyan-300 font-mono-tabular">
+                      <strong className={`${HUD_METRIC_COLORS.shield.text} font-mono-tabular`}>
                         {Math.round(ship.currentShield)}/{stats.maxShield}
                       </strong>{' '}
                       <span className="text-slate-400 text-xs">({stats.shieldRegen.toFixed(1)}/s)</span>
@@ -592,10 +586,10 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
 
                 {/* 6. Economia */}
                 <div className="bg-slate-900/60 border border-slate-800/80 rounded-lg px-2.5 py-2 flex items-center gap-2">
-                  <Fuel className="w-4 h-4 text-amber-400 shrink-0" />
+                  <Fuel className={`w-4 h-4 ${HUD_METRIC_COLORS.fuel.icon} shrink-0`} />
                   <div className="min-w-0">
                     <div className="text-xs text-slate-400">Economia & Autonomia</div>
-                    <strong className="text-sm text-white font-mono-tabular">
+                    <strong className={`text-sm ${HUD_METRIC_COLORS.fuel.text} font-mono-tabular`}>
                       {Math.round(campaign.fuel)}/{stats.fuelCapacity} ({fuelPerLy}/a.l. · ~{maxReachableLy} a.l.)
                     </strong>
                   </div>
@@ -603,10 +597,10 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
 
                 {/* 7. Compartimento */}
                 <div className="bg-slate-900/60 border border-slate-800/80 rounded-lg px-2.5 py-2 flex items-center gap-2">
-                  <Package className="w-4 h-4 text-sky-300 shrink-0" />
+                  <Package className={`w-4 h-4 ${HUD_METRIC_COLORS.cargo.icon} shrink-0`} />
                   <div className="min-w-0">
                     <div className="text-xs text-slate-400">Compartimento</div>
-                    <strong className="text-sm text-sky-200 font-mono-tabular">
+                    <strong className={`text-sm ${HUD_METRIC_COLORS.cargo.text} font-mono-tabular`}>
                       {cargoTotal}/{stats.cargoCapacity} ({cargoFree} livre)
                     </strong>
                   </div>
@@ -699,7 +693,7 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                   }
 
                   const itemId = slot.itemId;
-                  const meta = getEquipmentMeta(slot.category, itemId, bonuses.activeTechCategory);
+                  const meta = getCanonicalItemMeta(slot.category, itemId, bonuses.activeTechCategory);
                   const rStyle = RARITY_STYLES[meta.rarity] ?? RARITY_STYLES.comum;
                   const slotBonusText =
                     slot.category === 'weapon'
@@ -724,13 +718,13 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                             {slot.slotLabel}
                           </span>
                           <div className="flex items-center gap-1 shrink-0">
+                            <RarityBadge rarity={meta.rarity} />
                             <TechCategoryBadge
                               category={meta.factionStyle}
                               activeCategory={bonuses.activeTechCategory}
                               bonusText={slotBonusText}
                               compact
                             />
-                            <RarityBadge rarity={meta.rarity} />
                           </div>
                         </div>
 
@@ -740,15 +734,16 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                             <div className={`font-semibold text-sm leading-snug ${rStyle.text}`}>
                               {meta.name}
                             </div>
-                            <div className="text-xs text-cyan-300 font-mono-tabular leading-snug">
-                              {meta.statsLine}
-                            </div>
+                            {meta.shortDescription && (
+                              <p className="text-xs text-slate-300 leading-snug">{meta.shortDescription}</p>
+                            )}
+                            {meta.mechanicalEffect && (
+                              <div className="text-xs text-cyan-300 font-medium leading-snug">
+                                [{meta.mechanicalEffect}]
+                              </div>
+                            )}
                           </div>
                         </div>
-
-                        {meta.description && (
-                          <p className="text-sm text-slate-300 leading-snug">{meta.description}</p>
-                        )}
                       </div>
 
                       <div className="pt-2 border-t border-slate-800/80 flex items-center justify-end gap-1.5 flex-wrap">
@@ -782,27 +777,41 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                 </h3>
                 {campaign.ships.map((s: OwnedShip) => {
                   const sHull = HULLS_BY_ID[s.hullId];
+                  const sHullMeta = getCanonicalItemMeta('hull', s.hullId, bonuses.activeTechCategory);
                   const sFac = FACTIONS_BY_ID[s.factionId ?? campaign.chosenFactionId];
                   const sColor = s.color ?? sFac?.color ?? sHull?.color ?? '#38bdf8';
                   const sStyle = sHull ? RARITY_STYLES[sHull.rarity] : RARITY_STYLES.comum;
                   return (
                     <div
                       key={s.uid}
-                      className={`flex items-center justify-between gap-2.5 bg-slate-950/90 border rounded-xl p-2.5 ${sStyle.border}`}
+                      className={`flex items-start justify-between gap-2.5 bg-slate-950/90 border rounded-xl p-2.5 ${sStyle.border}`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-start gap-2.5 min-w-0">
                         <HullSprite hullId={s.hullId} size={36} colorOverride={sColor} />
-                        <div className="min-w-0">
+                        <div className="min-w-0 space-y-0.5">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-medium text-white text-sm">{s.customName}</span>
-                            {sHull && <RarityBadge rarity={sHull.rarity} />}
+                            <span className={`text-xs font-semibold ${sStyle.text}`}>({sHullMeta.name})</span>
+                            <RarityBadge rarity={sHullMeta.rarity} />
+                            <TechCategoryBadge
+                              category={sHullMeta.factionStyle}
+                              activeCategory={bonuses.activeTechCategory}
+                              compact
+                            />
                             {sFac && (
                               <span className="text-xs font-semibold" style={{ color: sColor }}>
                                 {sFac.name}
                               </span>
                             )}
                           </div>
-                          <div className="text-xs text-slate-400">{sHull?.name}</div>
+                          {sHullMeta.shortDescription && (
+                            <div className="text-xs text-slate-300 leading-snug">{sHullMeta.shortDescription}</div>
+                          )}
+                          {sHullMeta.mechanicalEffect && (
+                            <div className="text-xs text-cyan-300 font-medium leading-snug">
+                              [{sHullMeta.mechanicalEffect}]
+                            </div>
+                          )}
                         </div>
                       </div>
                       {s.uid === campaign.activeShipUid ? (
@@ -928,8 +937,10 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                         <span className="text-slate-400">· {campaign.playerGender === 'F' ? 'Feminino' : 'Masculino'}</span>
                         {playerLifeForm && <span className="text-slate-500">· {playerLifeForm.name}</span>}
                         {originFaction && (
-                          <span className="text-slate-400">
-                            · Origem: <strong style={{ color: originFaction.color }}>{originFaction.name}</strong>
+                          <span className="text-slate-400 inline-flex items-center gap-1.5">
+                            · Origem:
+                            <FactionFlag factionId={originFaction.id} size={20} showEmblemBadge={false} />
+                            <strong style={{ color: originFaction.color }}>{originFaction.name}</strong>
                           </span>
                         )}
                       </div>
@@ -1077,14 +1088,14 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
             <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-semibold text-2xl text-white flex items-center gap-2">
-                  <Users className="w-5 h-5 text-emerald-400" />
+                  <Users className={`w-5 h-5 ${HUD_METRIC_COLORS.supplies.icon}`} />
                   Suprimentos & Eficiência
                 </h3>
-                <span className={`font-mono-tabular font-bold text-sm ${campaign.supplies > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                <span className={`font-mono-tabular font-bold text-sm ${HUD_METRIC_COLORS.supplies.text}`}>
                   {Math.round(campaign.supplies)} un.
                 </span>
               </div>
-              <div className="text-xs text-emerald-400 font-mono-tabular">
+              <div className={`text-xs ${HUD_METRIC_COLORS.supplies.text} font-mono-tabular`}>
                 Consumo: -{supplyDrainPerSec === 0 ? '0' : supplyDrainPerSec.toFixed(2)}/s
               </div>
               <div className="pt-2 border-t border-slate-800 space-y-0.5 font-mono-tabular">
@@ -1131,15 +1142,7 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-1 text-xs text-slate-300 font-mono-tabular">
                   <div>
                     Saúde da Tripulação:{' '}
-                    <span
-                      className={
-                        healthRatio >= 0.7
-                          ? 'text-emerald-300'
-                          : healthRatio >= 0.35
-                            ? 'text-amber-300'
-                            : 'text-rose-400'
-                      }
-                    >
+                    <span className={HUD_METRIC_COLORS.crewHealth.text}>
                       {currentCrewHealth}/{maxCrewHealth}
                     </span>
                   </div>
@@ -1218,16 +1221,9 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
               ) : (
                 <div className="grid grid-cols-1 gap-2">
                   {crewEquipment.map((item) => {
-                    const meta = getEquipmentMeta(item.category, item.itemId, bonuses.activeTechCategory);
+                    const meta = getCanonicalItemMeta(item.category, item.itemId, bonuses.activeTechCategory);
                     const rStyle = RARITY_STYLES[meta.rarity] ?? RARITY_STYLES.comum;
                     const maint = getCrewItemMaintenancePerCycle(item.category, item.itemId);
-                    const suitDef = item.category === 'suit' ? SUIT_GEAR_BY_ID[item.itemId] : undefined;
-                    const extDef = item.category === 'extractor' ? EXTRACTORS_BY_ID[item.itemId] : undefined;
-                    const typeTag = suitDef
-                      ? SUIT_GEAR_CATEGORY_LABELS[suitDef.category]
-                      : extDef
-                        ? `Extrator Manual (${EXTRACTION_CLASS_LABELS[extDef.extractionClass]})`
-                        : 'Equipamento';
                     return (
                       <div
                         key={item.uid}
@@ -1239,28 +1235,27 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className={`font-semibold text-sm ${rStyle.text}`}>{meta.name}</span>
-                                {meta.level && (
-                                  <span className="px-1.5 py-0.5 rounded border border-cyan-500/40 bg-cyan-500/15 text-cyan-200 text-xs font-mono-tabular font-semibold">
-                                    Nv {meta.level}
-                                  </span>
-                                )}
+                                <RarityBadge rarity={meta.rarity} />
                                 <TechCategoryBadge
                                   category={meta.factionStyle}
                                   activeCategory={bonuses.activeTechCategory}
                                   bonusText="+25%"
                                   compact
                                 />
-                                <RarityBadge rarity={meta.rarity} />
                               </div>
-                              <div className="text-xs text-slate-400 flex items-center gap-2 flex-wrap">
-                                <span>{typeTag}</span>
+                              <div className="text-xs text-slate-400 flex items-center gap-2 flex-wrap mt-0.5">
+                                <span>{meta.categoryLabel}</span>
                                 <span className="text-amber-300 font-mono-tabular font-semibold">-{maint} cr/ciclo</span>
                               </div>
                             </div>
                           </div>
-                          <div className="text-xs text-cyan-300 font-mono-tabular">{meta.statsLine}</div>
-                          {meta.description && (
-                            <p className="text-sm text-slate-300 leading-snug">{meta.description}</p>
+                          {meta.shortDescription && (
+                            <p className="text-sm text-slate-300 leading-snug">{meta.shortDescription}</p>
+                          )}
+                          {meta.mechanicalEffect && (
+                            <div className="text-xs text-cyan-300 font-medium leading-snug">
+                              [{meta.mechanicalEffect}]
+                            </div>
                           )}
                           <div className="pt-1 flex items-center justify-end gap-1.5 flex-wrap">
                             <button
@@ -1293,21 +1288,35 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                   </div>
                   <div className="space-y-1.5">
                     {depotCrewEquipable.map((item) => {
-                      const meta = getEquipmentMeta(item.category, item.itemId, bonuses.activeTechCategory);
+                      const meta = getCanonicalItemMeta(item.category, item.itemId, bonuses.activeTechCategory);
                       const maint = getCrewItemMaintenancePerCycle(item.category, item.itemId);
                       const rStyle = RARITY_STYLES[meta.rarity] ?? RARITY_STYLES.comum;
                       return (
                         <div
                           key={item.uid}
-                          className="bg-slate-900/55 border border-slate-800 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2"
+                          className={`bg-slate-900/55 border ${rStyle.border} rounded-lg px-2.5 py-2 flex items-start justify-between gap-2`}
                         >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <EquipmentSprite category={item.category} itemId={item.itemId} size={28} />
-                            <div className="min-w-0">
-                              <div className={`text-sm font-semibold truncate ${rStyle.text}`}>{meta.name}</div>
-                              <div className="text-xs text-slate-400 truncate">
-                                {meta.statsLine} · <span className="text-amber-300">+{maint} cr/ciclo</span>
+                          <div className="flex items-start gap-2 min-w-0">
+                            <EquipmentSprite category={item.category} itemId={item.itemId} size={32} />
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className={`text-sm font-semibold ${rStyle.text}`}>{meta.name}</span>
+                                <RarityBadge rarity={meta.rarity} />
+                                <TechCategoryBadge
+                                  category={meta.factionStyle}
+                                  activeCategory={bonuses.activeTechCategory}
+                                  compact
+                                />
                               </div>
+                              {meta.shortDescription && (
+                                <div className="text-xs text-slate-300 leading-snug">{meta.shortDescription}</div>
+                              )}
+                              {meta.mechanicalEffect && (
+                                <div className="text-xs text-cyan-300 font-medium leading-snug">
+                                  [{meta.mechanicalEffect}]
+                                </div>
+                              )}
+                              <div className="text-xs text-amber-300 font-mono-tabular">+{maint} cr/ciclo</div>
                             </div>
                           </div>
                           <button
@@ -1514,21 +1523,22 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                 activeConsumables.map(([id, qty]) => {
                   const def = CONSUMABLES_BY_ID[id];
                   if (!def) return null;
-                  const rarity = def.rarity ?? 'comum';
+                  const conMeta = getCanonicalItemMeta('consumable', id, bonuses.activeTechCategory);
+                  const rStyle = RARITY_STYLES[conMeta.rarity] ?? RARITY_STYLES.comum;
                   return (
-                    <div key={id} className="bg-slate-900/65 border border-slate-800 rounded-xl p-2.5">
+                    <div key={id} className={`bg-slate-900/65 border ${rStyle.border} rounded-xl p-2.5`}>
                       <div className="flex items-start gap-2.5">
                         <EquipmentSprite category="consumable" itemId={id} size={32} />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="font-semibold text-white text-sm">{def.name}</span>
+                            <span className={`font-semibold text-sm ${rStyle.text}`}>{conMeta.name}</span>
+                            <RarityBadge rarity={conMeta.rarity} />
                             <TechCategoryBadge
-                              category={def.factionStyle}
+                              category={conMeta.factionStyle}
                               activeCategory={bonuses.activeTechCategory}
                               bonusText="+35%"
                               compact
                             />
-                            <RarityBadge rarity={rarity} />
                             <span className="ml-auto inline-flex items-center gap-2 flex-wrap justify-end">
                               <span className="font-mono-tabular text-sm text-cyan-200">({qty})</span>
                               <button
@@ -1548,7 +1558,12 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                               <SendToVaultButtons qty={qty} onSend={(amount) => onSendConsumableToVault(id, amount)} />
                             </span>
                           </div>
-                          <p className="text-sm text-slate-300 leading-snug mt-1">{def.description}</p>
+                          <p className="text-sm text-slate-300 leading-snug mt-1">{conMeta.shortDescription}</p>
+                          {conMeta.mechanicalEffect && (
+                            <div className="text-xs text-cyan-300 font-medium leading-snug mt-0.5">
+                              [{conMeta.mechanicalEffect}]
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1563,7 +1578,7 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                 <p className="text-sm text-slate-500 italic">Nenhuma peça guardada. O que você compra chega aqui, e só entra na nave quando você equipa.</p>
               ) : (
                 ship.depot.map((item) => {
-                  const meta = getEquipmentMeta(item.category, item.itemId, bonuses.activeTechCategory);
+                  const meta = getCanonicalItemMeta(item.category, item.itemId, bonuses.activeTechCategory);
                   const rStyle = RARITY_STYLES[meta.rarity] ?? RARITY_STYLES.comum;
                   const slotBonusText =
                     item.category === 'weapon'
@@ -1577,14 +1592,6 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                       : item.category === 'suit'
                       ? '+25%'
                       : '+20%';
-                  const itemCategoryLabel =
-                    item.category === 'extractor'
-                      ? isManualExtractor(item.itemId)
-                        ? 'Extrator Manual (Tripulação)'
-                        : `Extrator de Nave (máx. ${maxShipExtractors}/nave)`
-                      : item.category === 'suit'
-                        ? SUIT_GEAR_CATEGORY_LABELS[SUIT_GEAR_BY_ID[item.itemId]?.category ?? 'protecao']
-                        : CATEGORY_LABELS[item.category] ?? item.category;
                   const crewEquipable = isCrewEquipableItem(item.category, item.itemId);
                   const maintCost = crewEquipable ? getCrewItemMaintenancePerCycle(item.category, item.itemId) : 0;
                   return (
@@ -1595,16 +1602,16 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className={`font-semibold text-sm ${rStyle.text}`}>{meta.name}</span>
+                              <RarityBadge rarity={meta.rarity} />
                               <TechCategoryBadge
                                 category={meta.factionStyle}
                                 activeCategory={bonuses.activeTechCategory}
                                 bonusText={slotBonusText}
                                 compact
                               />
-                              <RarityBadge rarity={meta.rarity} />
                             </div>
-                            <div className="text-xs text-slate-400 flex items-center gap-2 flex-wrap">
-                              <span>{itemCategoryLabel}</span>
+                            <div className="text-xs text-slate-400 flex items-center gap-2 flex-wrap mt-0.5">
+                              <span>{meta.categoryLabel}</span>
                               {crewEquipable && (
                                 <span className="text-amber-300 font-mono-tabular">+{maintCost} cr/ciclo</span>
                               )}
@@ -1627,8 +1634,12 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                             </button>
                           </div>
                         </div>
-                        <div className="text-xs text-cyan-300 font-mono-tabular">{meta.statsLine}</div>
-                        {meta.description && <p className="text-sm text-slate-300">{meta.description}</p>}
+                        {meta.shortDescription && <p className="text-sm text-slate-300 leading-snug">{meta.shortDescription}</p>}
+                        {meta.mechanicalEffect && (
+                          <div className="text-xs text-cyan-300 font-medium leading-snug">
+                            [{meta.mechanicalEffect}]
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
@@ -1644,16 +1655,18 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                 campaign.cargo.map((c) => {
                   const res = RESOURCES_BY_ID[c.resourceId];
                   if (!res || c.qty <= 0) return null;
-                  const rStyle = RARITY_STYLES[res.rarity] ?? RARITY_STYLES.comum;
+                  const resMeta = getCanonicalItemMeta('resource', res.id, bonuses.activeTechCategory);
+                  const rStyle = RARITY_STYLES[resMeta.rarity] ?? RARITY_STYLES.comum;
                   return (
                     <div key={c.resourceId} className={`bg-slate-950/90 border rounded-xl p-2.5 flex items-start gap-2.5 ${rStyle.border}`}>
-                      <ResourceSprite resourceId={res.id} size={36} />
+                      <ResourceSprite resourceId={resMeta.id} size={36} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                            <span className={`font-semibold text-sm truncate ${rStyle.text}`}>{res.name}</span>
+                            <span className={`font-semibold text-sm truncate ${rStyle.text}`}>{resMeta.name}</span>
+                            <RarityBadge rarity={resMeta.rarity} />
                             <TechCategoryBadge
-                              category={res.factionStyle}
+                              category={resMeta.factionStyle}
                               activeCategory={bonuses.activeTechCategory}
                               bonusText="+15% venda"
                               compact
@@ -1661,7 +1674,7 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                           </div>
                           <span className="font-mono-tabular text-sm text-white shrink-0">{c.qty} unidades</span>
                         </div>
-                        <p className="text-sm text-slate-400">{res.description}</p>
+                        <p className="text-sm text-slate-300 mt-0.5">{resMeta.shortDescription}</p>
                         <div className="flex flex-wrap gap-1.5 justify-end pt-1">
                           <SendToVaultButtons qty={c.qty} onSend={(amount) => onSendResourceToVault(c.resourceId, amount)} />
                         </div>
@@ -1688,6 +1701,8 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
 
             {campaign.ships.map((s: OwnedShip) => {
               const sHull = HULLS_BY_ID[s.hullId];
+              const sHullMeta = getCanonicalItemMeta('hull', s.hullId, bonuses.activeTechCategory);
+              const sStyle = RARITY_STYLES[sHullMeta.rarity] ?? RARITY_STYLES.comum;
               const sFac = FACTIONS_BY_ID[s.factionId ?? campaign.chosenFactionId];
               const sColor = s.color ?? sFac?.color ?? sHull?.color ?? '#38bdf8';
               const isActive = s.uid === campaign.activeShipUid;
@@ -1707,21 +1722,17 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-start gap-2.5 min-w-0">
                       <HullSprite hullId={s.hullId} size={42} colorOverride={sColor} />
-                      <div className="min-w-0">
+                      <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-bold text-white text-sm">{s.customName}</span>
-                          <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-cyan-300 text-xs font-mono-tabular font-semibold">
-                            Nível {sLevel}
-                          </span>
-                          {sHull && <RarityBadge rarity={sHull.rarity} />}
-                          {sHull && (
-                            <TechCategoryBadge
-                              category={sHull.factionStyle}
-                              activeCategory={bonuses.activeTechCategory}
-                              bonusText="+10% Casco"
-                              compact
-                            />
-                          )}
+                          <span className={`text-xs font-semibold ${sStyle.text}`}>({sHullMeta.name})</span>
+                          <RarityBadge rarity={sHullMeta.rarity} />
+                          <TechCategoryBadge
+                            category={sHullMeta.factionStyle}
+                            activeCategory={bonuses.activeTechCategory}
+                            bonusText="+10% Casco"
+                            compact
+                          />
                           {isActive && (
                             <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 text-xs font-semibold">
                               Pilotando Agora
@@ -1738,11 +1749,20 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-slate-300">{sHull?.name}</div>
                         {sFac && (
-                          <div className="text-xs font-semibold flex items-center gap-1 mt-0.5" style={{ color: sColor }}>
-                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: sColor }} />
-                            Facção: {sFac.name} ({sFac.axis})
+                          <div className="text-xs font-semibold flex items-center gap-1.5" style={{ color: sColor }}>
+                            <FactionFlag factionId={sFac.id} color={sColor} size={22} />
+                            <span>
+                              Facção: {sFac.name} ({sFac.axis})
+                            </span>
+                          </div>
+                        )}
+                        {sHullMeta.shortDescription && (
+                          <div className="text-sm text-slate-300 leading-snug">{sHullMeta.shortDescription}</div>
+                        )}
+                        {sHullMeta.mechanicalEffect && (
+                          <div className="text-xs text-cyan-300 font-medium leading-snug">
+                            [{sHullMeta.mechanicalEffect}]
                           </div>
                         )}
                       </div>
@@ -1759,11 +1779,8 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                     )}
                   </div>
                   {sHull && (
-                    <div className="grid grid-cols-4 gap-1.5 text-xs font-mono-tabular text-slate-300 pt-1 border-t border-slate-800/80">
-                      <div>Casco: <strong className="text-white">{Math.round(s.currentHull)}/{sHull.maxHull}</strong></div>
-                      <div>Blind.: <strong className="text-white">{sHull.armor}</strong></div>
-                      <div>Compartimento: <strong className="text-white">{sHull.cargoCapacity}</strong></div>
-                      <div>Vel.: <strong className="text-white">{sHull.speed}</strong></div>
+                    <div className="text-xs font-mono-tabular text-slate-300 pt-1 border-t border-slate-800/80">
+                      Integridade atual: <strong className="text-white">{Math.round(s.currentHull)}/{sHull.maxHull}</strong>
                     </div>
                   )}
                 </div>
@@ -1821,18 +1838,10 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                 <p className="text-sm text-slate-500 italic">Nenhuma peça no cofre.</p>
               ) : (
                 vault.gear.map((item) => {
-                  const meta = getEquipmentMeta(item.category, item.itemId, bonuses.activeTechCategory);
+                  const meta = getCanonicalItemMeta(item.category, item.itemId, bonuses.activeTechCategory);
                   const rStyle = RARITY_STYLES[meta.rarity] ?? RARITY_STYLES.comum;
                   const crewEquipable = isCrewEquipableItem(item.category, item.itemId);
                   const crewMaintCost = crewEquipable ? getCrewItemMaintenancePerCycle(item.category, item.itemId) : 0;
-                  const catLabel =
-                    item.category === 'extractor'
-                      ? isManualExtractor(item.itemId)
-                        ? 'Extrator Manual (Tripulação)'
-                        : 'Extrator de Nave'
-                      : item.category === 'suit'
-                        ? SUIT_GEAR_CATEGORY_LABELS[SUIT_GEAR_BY_ID[item.itemId]?.category ?? 'protecao']
-                        : CATEGORY_LABELS[item.category] ?? item.category;
                   return (
                     <div key={item.uid} className={`bg-slate-950/90 border rounded-xl p-2.5 flex items-start gap-2.5 ${rStyle.border}`}>
                       <EquipmentSprite category={item.category} itemId={item.itemId} size={36} />
@@ -1841,23 +1850,27 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className={`font-semibold text-sm ${rStyle.text}`}>{meta.name}</span>
+                              <RarityBadge rarity={meta.rarity} />
                               <TechCategoryBadge
                                 category={meta.factionStyle}
                                 activeCategory={bonuses.activeTechCategory}
                                 compact
                               />
-                              <RarityBadge rarity={meta.rarity} />
                             </div>
-                            <div className="text-xs text-slate-400">
-                              {catLabel} · {FACTION_VAULT_FEE_PER_ITEM} créditos por ciclo (cofre)
+                            <div className="text-xs text-slate-400 mt-0.5">
+                              {meta.categoryLabel} · {FACTION_VAULT_FEE_PER_ITEM} créditos por ciclo (cofre)
                               {crewEquipable && (
                                 <span className="text-amber-300"> · +{crewMaintCost} cr/ciclo se equipar</span>
                               )}
                             </div>
                           </div>
                         </div>
-                        <div className="text-xs text-cyan-300 font-mono-tabular">{meta.statsLine}</div>
-                        {meta.description && <p className="text-sm text-slate-300">{meta.description}</p>}
+                        {meta.shortDescription && <p className="text-sm text-slate-300 leading-snug">{meta.shortDescription}</p>}
+                        {meta.mechanicalEffect && (
+                          <div className="text-xs text-cyan-300 font-medium leading-snug">
+                            [{meta.mechanicalEffect}]
+                          </div>
+                        )}
                         <div className="flex flex-wrap gap-1.5 justify-end">
                           <button
                             type="button"
@@ -1892,24 +1905,26 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                 vault.resources.map((row) => {
                   const res = RESOURCES_BY_ID[row.resourceId];
                   if (!res) return null;
-                  const rStyle = RARITY_STYLES[res.rarity] ?? RARITY_STYLES.comum;
+                  const resMeta = getCanonicalItemMeta('resource', res.id, bonuses.activeTechCategory);
+                  const rStyle = RARITY_STYLES[resMeta.rarity] ?? RARITY_STYLES.comum;
                   return (
                     <div key={row.resourceId} className={`bg-slate-950/90 border rounded-xl p-2.5 flex items-start gap-2.5 ${rStyle.border}`}>
-                      <ResourceSprite resourceId={res.id} size={36} />
+                      <ResourceSprite resourceId={resMeta.id} size={36} />
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                            <span className={`font-semibold text-sm truncate ${rStyle.text}`}>{res.name}</span>
+                            <span className={`font-semibold text-sm truncate ${rStyle.text}`}>{resMeta.name}</span>
+                            <RarityBadge rarity={resMeta.rarity} />
                             <TechCategoryBadge
-                              category={res.factionStyle}
+                              category={resMeta.factionStyle}
                               activeCategory={bonuses.activeTechCategory}
                               compact
                             />
                           </div>
                           <span className="font-mono-tabular text-sm text-white shrink-0">{row.qty} unidades</span>
                         </div>
-                        <p className="text-sm text-slate-400">
-                          {res.description} · {row.qty * FACTION_VAULT_FEE_PER_ITEM} créditos por ciclo
+                        <p className="text-sm text-slate-300">
+                          {resMeta.shortDescription} · {row.qty * FACTION_VAULT_FEE_PER_ITEM} créditos por ciclo
                         </p>
                         <div className="flex flex-wrap gap-1.5 justify-end">
                           <button
@@ -1948,24 +1963,30 @@ export const ShipAndCrewPanel: React.FC<ShipAndCrewPanelProps> = ({
                   .map(([id, qty]) => {
                     const def = CONSUMABLES_BY_ID[id];
                     if (!def) return null;
-                    const rarity = def.rarity ?? 'comum';
+                    const conMeta = getCanonicalItemMeta('consumable', id, bonuses.activeTechCategory);
+                    const rStyle = RARITY_STYLES[conMeta.rarity] ?? RARITY_STYLES.comum;
                     return (
-                      <div key={id} className="bg-slate-900/65 border border-slate-800 rounded-xl p-2.5">
+                      <div key={id} className={`bg-slate-900/65 border ${rStyle.border} rounded-xl p-2.5`}>
                         <div className="flex items-start gap-2.5">
                           <EquipmentSprite category="consumable" itemId={id} size={32} />
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <span className="font-semibold text-white text-sm">{def.name}</span>
+                              <span className={`font-semibold text-sm ${rStyle.text}`}>{conMeta.name}</span>
+                              <RarityBadge rarity={conMeta.rarity} />
                               <TechCategoryBadge
-                                category={def.factionStyle}
+                                category={conMeta.factionStyle}
                                 activeCategory={bonuses.activeTechCategory}
                                 bonusText="+35%"
                                 compact
                               />
-                              <RarityBadge rarity={rarity} />
                               <span className="font-mono-tabular text-sm text-cyan-200">({qty})</span>
                             </div>
-                            <p className="text-sm text-slate-300 leading-snug mt-1">{def.description}</p>
+                            <p className="text-sm text-slate-300 leading-snug mt-1">{conMeta.shortDescription}</p>
+                            {conMeta.mechanicalEffect && (
+                              <div className="text-xs text-cyan-300 font-medium leading-snug mt-0.5">
+                                [{conMeta.mechanicalEffect}]
+                              </div>
+                            )}
                             <div className="text-xs text-amber-200/90 mt-1">
                               {qty * FACTION_VAULT_FEE_PER_ITEM} créditos por ciclo
                             </div>

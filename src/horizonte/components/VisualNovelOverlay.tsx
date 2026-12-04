@@ -5,6 +5,9 @@ import { SPECIES_BY_ID } from '../data/lifeforms';
 import { CreatureCard } from './CreatureCard';
 import { EquipmentSprite, HullSprite } from './SpriteArt';
 
+import { getCanonicalItemMeta } from '../utils/formatting';
+import { RarityBadge, TechCategoryBadge } from './TechCategoryBadge';
+
 interface VisualNovelOverlayProps {
   node: VisualNovelNode;
   playerGender?: CharacterGender;
@@ -98,11 +101,21 @@ export const VisualNovelOverlay: React.FC<VisualNovelOverlayProps> = ({
             </div>
           </div>
 
-          {/* 3 Exclusive Option Cards — Icon + Name + Concise 14px Orange Effect Box */}
+          {/* 3 Exclusive Option Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch pt-3 border-t border-slate-800/90">
             {node.choices.map((choice) => {
               const hasBonus = Boolean(choice.effects.bonusModifiers);
               const hasAbility = Boolean(choice.effects.grantAbilityId);
+              const canonicalItem = choice.previewHullId
+                ? getCanonicalItemMeta('hull', choice.previewHullId, sp?.techCategory)
+                : choice.previewEquipment
+                  ? getCanonicalItemMeta(choice.previewEquipment.category, choice.previewEquipment.itemId, sp?.techCategory)
+                  : null;
+              const effectText = canonicalItem
+                ? canonicalItem.mechanicalEffect
+                  ? `[${canonicalItem.mechanicalEffect}]`
+                  : null
+                : choice.consequenceText;
 
               return (
                 <button
@@ -111,7 +124,6 @@ export const VisualNovelOverlay: React.FC<VisualNovelOverlayProps> = ({
                   onClick={() => onSelectChoice(choice)}
                   className="group text-left p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800/95 border-2 border-slate-700/80 hover:border-orange-400 focus-visible:outline-none focus-visible:border-orange-400 transition-all cursor-pointer flex flex-col justify-between gap-3 shadow-lg hover:shadow-orange-950/35 hover:-translate-y-0.5 active:scale-[0.99]"
                 >
-                  {/* Ícone + Nome do item + Descrição e Tipo abaixo do nome */}
                   <div className="flex items-start gap-3">
                     <div
                       className="w-12 h-12 shrink-0 rounded-xl border border-slate-700/80 bg-slate-950 flex items-center justify-center shadow-inner mt-0.5"
@@ -134,29 +146,41 @@ export const VisualNovelOverlay: React.FC<VisualNovelOverlayProps> = ({
                       )}
                     </div>
 
-                    <div className="flex-1 space-y-1">
+                    <div className="flex-1 min-w-0 space-y-1">
                       <h3 className="text-xl sm:text-2xl font-display font-bold text-white group-hover:text-orange-200 transition-colors leading-snug">
-                        {choice.label}
+                        {canonicalItem ? canonicalItem.name : choice.label}
                       </h3>
-                      {choice.categoryTag && (
-                        <div className="text-xs font-mono-tabular text-slate-400">
-                          {choice.categoryTag}
+                      {canonicalItem ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <RarityBadge rarity={canonicalItem.rarity} />
+                          <TechCategoryBadge
+                            category={canonicalItem.factionStyle}
+                            activeCategory={sp?.techCategory}
+                            compact
+                          />
                         </div>
+                      ) : (
+                        choice.categoryTag && (
+                          <div className="text-xs font-mono-tabular text-slate-400">
+                            {choice.categoryTag}
+                          </div>
+                        )
                       )}
-                      {choice.itemDescription && (
-                        <p className="text-xs text-slate-300 leading-relaxed pt-0.5">
-                          {choice.itemDescription}
+                      {(canonicalItem?.shortDescription || choice.itemDescription) && (
+                        <p className="text-xs text-slate-300 leading-snug pt-0.5">
+                          {canonicalItem ? canonicalItem.shortDescription : choice.itemDescription}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  {/* Card em destaque com descrição resumida do efeito em 14px laranja */}
-                  <div className="rounded-xl border border-orange-500/60 bg-orange-950/30 p-3 shadow-inner mt-auto group-hover:border-orange-400 transition-colors">
-                    <p className="text-sm font-medium text-orange-300 leading-relaxed">
-                      {choice.consequenceText}
-                    </p>
-                  </div>
+                  {effectText && (
+                    <div className="rounded-xl border border-orange-500/60 bg-orange-950/30 p-3 shadow-inner mt-auto group-hover:border-orange-400 transition-colors">
+                      <p className="text-sm font-medium text-orange-300 leading-relaxed">
+                        {effectText}
+                      </p>
+                    </div>
+                  )}
                 </button>
               );
             })}

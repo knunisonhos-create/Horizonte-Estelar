@@ -177,7 +177,7 @@ export function factionMilitaryPower(
   return total;
 }
 
-function buildAllFactionsMilitaryPower(
+export function buildAllFactionsMilitaryPower(
   campaign: Pick<PlayerCampaignState, 'systemOwnerOverrides' | 'planetOverrides'>
 ): Map<string, number> {
   const totals = new Map<string, number>();
@@ -340,11 +340,16 @@ export function getFactionEffectiveTerritorySystems(
     vassals?: PlayerCampaignState['vassals'];
   }
 ): StarSystemSummary[] {
-  return KNOWN_GALAXY_SYSTEMS.map((s) => getEffectiveSystemSummary(s, campaign)).filter((s) => {
-    if (s.isBlackHole || !s.controllingFactionId) return false;
-    if (s.controllingFactionId === factionId) return true;
-    return getRootOverlordFactionId(s.controllingFactionId, campaign) === factionId;
-  });
+  const out: StarSystemSummary[] = [];
+  for (const s of KNOWN_GALAXY_SYSTEMS) {
+    if (s.isBlackHole) continue;
+    const owner = tensionOwner(s, campaign.systemOwnerOverrides);
+    if (!owner) continue;
+    if (owner === factionId || getRootOverlordFactionId(owner, campaign) === factionId) {
+      out.push(getEffectiveSystemSummary(s, campaign));
+    }
+  }
+  return out;
 }
 
 export function areFactionsBordering(
@@ -385,6 +390,13 @@ type TensionCampaign = Pick<PlayerCampaignState, 'systemOwnerOverrides' | 'galac
 type TensionReading = { level: 1 | 2 | 3 | 4; chancePct: number; dist: number };
 
 let tensionCache: { key: string; byId: Map<string, TensionReading> } | null = null;
+let tensionRefCache: {
+  fed: boolean;
+  wars?: GalacticWarState[];
+  owners?: Record<string, string>;
+  allies?: Record<string, string[]>;
+  byId: Map<string, TensionReading>;
+} | null = null;
 
 function tensionOwner(sys: StarSystemSummary, overrides?: Record<string, string>): string | null {
   const ov = overrides?.[sys.id];
@@ -402,7 +414,15 @@ function liveFactionsAtWar(a: string, b: string, campaign: TensionCampaign): boo
   return Boolean(FACTIONS_BY_ID[a]?.warsWith.includes(b) || FACTIONS_BY_ID[b]?.warsWith.includes(a));
 }
 
-function liveFactionsAllied(a: string, b: string, campaign: TensionCampaign): boolean {
+function liveFactionsAllied(
+  a: string,
+  b: string,
+  campaign: TensionCampaign,
+  preNormalizedAlliances?: Record<string, string[]> | null
+): boolean {
+  if (preNormalizedAlliances) {
+    return (preNormalizedAlliances[a] ?? []).includes(b);
+  }
   if (campaign.factionAlliances) {
     const map = normalizeFactionAlliances(campaign.factionAlliances);
     return (map[a] ?? []).includes(b);
@@ -414,10 +434,11 @@ function tensionFromNeighbor(
   ownerId: string | null,
   neighborId: string | null,
   campaign: TensionCampaign,
-  neighborAtWar: boolean
+  neighborAtWar: boolean,
+  preNormalizedAlliances?: Record<string, string[]> | null
 ): { level: 1 | 2 | 3 | 4; chancePct: number } {
   if (!neighborId) return { level: 2, chancePct: 22 };
-  if (ownerId && liveFactionsAllied(ownerId, neighborId, campaign)) return { level: 1, chancePct: 8 };
+  if (ownerId && liveFactionsAllied(ownerId, neighborId, campaign, preNormalizedAlliances)) return { level: 1, chancePct: 8 };
   if (ownerId && liveFactionsAtWar(ownerId, neighborId, campaign)) return { level: 4, chancePct: 70 };
   if (neighborAtWar) return { level: 3, chancePct: 45 };
   return { level: 2, chancePct: 22 };
@@ -442,8 +463,32 @@ function tensionCacheKey(campaign: TensionCampaign): string {
 }
 
 function buildTensionCache(campaign: TensionCampaign): Map<string, TensionReading> {
+  const fed = Boolean(campaign.galacticFederationActive);
+  if (
+    tensionRefCache &&
+    tensionRefCache.fed === fed &&
+    tensionRefCache.wars === campaign.galacticWars &&
+    tensionRefCache.owners === campaign.systemOwnerOverrides &&
+    tensionRefCache.allies === campaign.factionAlliances
+  ) {
+    return tensionRefCache.byId;
+  }
+
   const key = tensionCacheKey(campaign);
-  if (tensionCache?.key === key) return tensionCache.byId;
+  if (tensionCache?.key === key) {
+    tensionRefCache = {
+      fed,
+      wars: campaign.galacticWars,
+      owners: campaign.systemOwnerOverrides,
+      allies: campaign.factionAlliances,
+      byId: tensionCache.byId,
+    };
+    return tensionCache.byId;
+  }
+
+  const preNormalizedAlliances = campaign.factionAlliances
+    ? normalizeFactionAlliances(campaign.factionAlliances)
+    : null;
 
   const graph = ensureGalaxyGraph();
   const ownerById = new Map<string, string | null>();
@@ -493,7 +538,13 @@ function buildTensionCache(campaign: TensionCampaign): Map<string, TensionReadin
       }
     }
 
-    const band = tensionFromNeighbor(ownerId, nearestFaction, campaign, nearestFaction ? atWar.has(nearestFaction) : false);
+    const band = tensionFromNeighbor(
+      ownerId,
+      nearestFaction,
+      campaign,
+      nearestFaction ? atWar.has(nearestFaction) : false,
+      preNormalizedAlliances
+    );
     byId.set(sys.id, {
       level: band.level,
       chancePct: band.chancePct,
@@ -501,6 +552,13 @@ function buildTensionCache(campaign: TensionCampaign): Map<string, TensionReadin
     });
   }
   tensionCache = { key, byId };
+  tensionRefCache = {
+    fed,
+    wars: campaign.galacticWars,
+    owners: campaign.systemOwnerOverrides,
+    allies: campaign.factionAlliances,
+    byId,
+  };
   return byId;
 }
 
@@ -716,11 +774,30 @@ export function getEffectiveSystemSummary(
 
 export function getFactionOwnedSystems(
   factionId: string,
-  campaign: Pick<PlayerCampaignState, 'systemOwnerOverrides' | 'galacticFederationActive'>
+  campaign: Pick<PlayerCampaignState, 'systemOwnerOverrides' | 'galacticFederationActive'> & {
+    galacticWars?: GalacticWarState[];
+    factionAlliances?: Record<string, string[]>;
+  }
 ): StarSystemSummary[] {
-  return KNOWN_GALAXY_SYSTEMS.map((s) => getEffectiveSystemSummary(s, campaign)).filter(
-    (s) => !s.isBlackHole && s.controllingFactionId === factionId
-  );
+  const out: StarSystemSummary[] = [];
+  for (const s of KNOWN_GALAXY_SYSTEMS) {
+    if (s.isBlackHole) continue;
+    if (tensionOwner(s, campaign.systemOwnerOverrides) !== factionId) continue;
+    out.push(getEffectiveSystemSummary(s, campaign));
+  }
+  return out;
+}
+
+export function buildAllFactionsOwnedSystemCounts(
+  campaign: Pick<PlayerCampaignState, 'systemOwnerOverrides'>
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const s of KNOWN_GALAXY_SYSTEMS) {
+    if (s.isBlackHole) continue;
+    const owner = tensionOwner(s, campaign.systemOwnerOverrides);
+    if (owner) counts[owner] = (counts[owner] ?? 0) + 1;
+  }
+  return counts;
 }
 
 /**
@@ -1140,10 +1217,47 @@ export function getFactionCrisisIndex(
   campaign: TensionCampaign
 ): number {
   if (campaign.galacticFederationActive) return 0.0;
-  const ownedSystems = getFactionOwnedSystems(factionId, campaign);
-  if (ownedSystems.length === 0) return 0.0;
-  const sumConflict = ownedSystems.reduce((acc, sys) => acc + (sys.conflictLevel ?? 1), 0);
-  return Math.round((sumConflict / ownedSystems.length) * 10) / 10;
+  const tensionMap = buildTensionCache(campaign);
+  let sumConflict = 0;
+  let count = 0;
+  for (const sys of KNOWN_GALAXY_SYSTEMS) {
+    if (sys.isBlackHole) continue;
+    if (tensionOwner(sys, campaign.systemOwnerOverrides) !== factionId) continue;
+    sumConflict += tensionMap.get(sys.id)?.level ?? sys.conflictLevel ?? 1;
+    count++;
+  }
+  if (count === 0) return 0.0;
+  return Math.round((sumConflict / count) * 10) / 10;
+}
+
+export function buildAllFactionsCrisisIndex(
+  campaign: TensionCampaign
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (campaign.galacticFederationActive) {
+    for (const f of FACTIONS) out[f.id] = 0.0;
+    return out;
+  }
+  const tensionMap = buildTensionCache(campaign);
+  const sums = new Map<string, { total: number; count: number }>();
+  for (const sys of KNOWN_GALAXY_SYSTEMS) {
+    if (sys.isBlackHole) continue;
+    const owner = tensionOwner(sys, campaign.systemOwnerOverrides);
+    if (!owner) continue;
+    const conflict = tensionMap.get(sys.id)?.level ?? sys.conflictLevel ?? 1;
+    const cur = sums.get(owner);
+    if (cur) {
+      cur.total += conflict;
+      cur.count += 1;
+    } else {
+      sums.set(owner, { total: conflict, count: 1 });
+    }
+  }
+  for (const f of FACTIONS) {
+    const entry = sums.get(f.id);
+    out[f.id] = entry && entry.count > 0 ? Math.round((entry.total / entry.count) * 10) / 10 : 0.0;
+  }
+  return out;
 }
 
 export function getCrisisEffects(crisisIndex: number): {

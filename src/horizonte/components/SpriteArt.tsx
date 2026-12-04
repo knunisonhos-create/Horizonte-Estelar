@@ -1,5 +1,5 @@
-import React from 'react';
-import type { CrewRole, PhenomenonKind, Rarity } from '../types/game';
+import React, { useState } from 'react';
+import type { CrewRole, FactionAxis, FactionDef, FactionTechStyle, LifeFormId, PhenomenonKind, Rarity } from '../types/game';
 import {
   CONSUMABLES_BY_ID,
   EXTRACTORS_BY_ID,
@@ -12,7 +12,7 @@ import {
   WEAPONS_BY_ID,
 } from '../data/items';
 import { PLANET_TYPES_BY_CODE } from '../data/planets';
-import { SPECIES_BY_ID } from '../data/lifeforms';
+import { FACTIONS_BY_ID, SPECIES_BY_ID } from '../data/lifeforms';
 import { RARITY_STYLES } from '../utils/formatting';
 import { SpeciesIllustration } from './CreatureCard';
 
@@ -628,49 +628,200 @@ export const CrewPortraitSprite: React.FC<{
   );
 };
 
+export const FACTION_FLAG_IMAGES = {
+  militar: '/src/assets/images/flag_militar_1796332646452.jpg',
+  mercantil: '/src/assets/images/flag_mercantil_1796332643485.jpg',
+  tradicional: '/src/assets/images/flag_tradicional_1796332645678.jpg',
+  reformista: '/src/assets/images/flag_reformista_1796332645499.jpg',
+  bio_xeno: '/src/assets/images/flag_bio_xeno_1796332645679.jpg',
+  forja_abissal: '/src/assets/images/flag_forja_abissal_1796332646833.jpg',
+} as const;
+
+export function resolveFactionFlagImage(
+  faction?: Pick<FactionDef, 'id' | 'axis' | 'techStyle' | 'lifeFormId'> | null,
+  fallbackAxis: FactionAxis = 'Reformistas'
+): string {
+  if (faction) {
+    const lf = faction.lifeFormId;
+    const tech = faction.techStyle;
+    const ax = faction.axis;
+    if (
+      (lf === 'metalocto' || lf === 'grutoide' || lf === 'anfibio') &&
+      (tech === 'silicoide' || tech === 'criogenica' || ax === 'Militar' || ax === 'Mercantil')
+    ) {
+      return FACTION_FLAG_IMAGES.forja_abissal;
+    }
+    if (
+      (lf === 'plantideo' || lf === 'insectoide' || lf === 'espectroid') &&
+      (ax !== 'Militar' || tech === 'gasosa' || tech === 'radioativa')
+    ) {
+      return FACTION_FLAG_IMAGES.bio_xeno;
+    }
+    if (ax === 'Militar') return FACTION_FLAG_IMAGES.militar;
+    if (ax === 'Mercantil') return FACTION_FLAG_IMAGES.mercantil;
+    if (ax === 'Tradicionalistas') return FACTION_FLAG_IMAGES.tradicional;
+    return FACTION_FLAG_IMAGES.reformista;
+  }
+  if (fallbackAxis === 'Militar') return FACTION_FLAG_IMAGES.militar;
+  if (fallbackAxis === 'Mercantil') return FACTION_FLAG_IMAGES.mercantil;
+  if (fallbackAxis === 'Tradicionalistas') return FACTION_FLAG_IMAGES.tradicional;
+  return FACTION_FLAG_IMAGES.reformista;
+}
+
+const FactionSigilSvg: React.FC<{
+  color: string;
+  axis: FactionAxis;
+  lifeFormId?: LifeFormId;
+  techStyle?: FactionTechStyle;
+  variant?: number;
+}> = ({ color, axis, lifeFormId, techStyle, variant = 0 }) => {
+  const accent = variant % 2 === 1 ? '#fde68a' : '#e0f2fe';
+  return (
+    <svg viewBox="0 0 24 24" className="w-full h-full">
+      {/* Species / tech subtle outer motif */}
+      {lifeFormId === 'metalocto' || techStyle === 'silicoide' ? (
+        <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="none" stroke={color} strokeWidth="1.7" opacity="0.85" />
+      ) : lifeFormId === 'plantideo' || lifeFormId === 'insectoide' ? (
+        <circle cx="12" cy="12" r="9.2" fill="none" stroke={color} strokeWidth="1.6" strokeDasharray="3 2" opacity="0.85" />
+      ) : lifeFormId === 'espectroid' || techStyle === 'radioativa' ? (
+        <polygon points="12,2 22,12 12,22 2,12" fill="none" stroke={color} strokeWidth="1.7" opacity="0.85" />
+      ) : (
+        <circle cx="12" cy="12" r="9.2" fill="none" stroke={color} strokeWidth="1.6" opacity="0.85" />
+      )}
+
+      {/* Axis heraldic core */}
+      {axis === 'Militar' && (
+        <>
+          <path d="M7 17 L17 7 M17 17 L7 7" stroke={accent} strokeWidth="2.1" strokeLinecap="round" />
+          <polygon points="12,5 15,10 12,15 9,10" fill={color} />
+        </>
+      )}
+      {axis === 'Mercantil' && (
+        <>
+          <circle cx="12" cy="12" r="4.5" fill="none" stroke="#fbbf24" strokeWidth="2" />
+          <path d="M5 15 Q12 8 19 15" fill="none" stroke={accent} strokeWidth="1.6" />
+          <circle cx="12" cy="12" r="1.8" fill={color} />
+        </>
+      )}
+      {axis === 'Tradicionalistas' && (
+        <>
+          <polygon points="12,5 16.5,12 12,19 7.5,12" fill={color} stroke={accent} strokeWidth="1.4" />
+          <circle cx="12" cy="12" r="1.8" fill="#fef3c7" />
+        </>
+      )}
+      {axis === 'Reformistas' && (
+        <>
+          <ellipse cx="12" cy="12" rx="7" ry="3.2" transform="rotate(35 12 12)" fill="none" stroke={accent} strokeWidth="1.5" />
+          <ellipse cx="12" cy="12" rx="7" ry="3.2" transform="rotate(-35 12 12)" fill="none" stroke={color} strokeWidth="1.5" />
+          <circle cx="12" cy="12" r="2.2" fill={accent} />
+        </>
+      )}
+    </svg>
+  );
+};
+
+export const FactionFlag: React.FC<{
+  factionId?: string | null;
+  color?: string;
+  axis?: FactionAxis;
+  size?: number;
+  showEmblemBadge?: boolean;
+  className?: string;
+  title?: string;
+}> = ({
+  factionId,
+  color,
+  axis,
+  size = 32,
+  showEmblemBadge = true,
+  className = '',
+  title,
+}) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const fac = factionId ? FACTIONS_BY_ID[factionId] : undefined;
+  const effectiveColor = color ?? fac?.color ?? '#38bdf8';
+  const effectiveAxis: FactionAxis = axis ?? fac?.axis ?? 'Reformistas';
+  const imgSrc = resolveFactionFlagImage(fac, effectiveAxis);
+  const badgeSize = Math.max(12, Math.round(size * 0.44));
+  const variant = fac?.id.endsWith('_2') ? 1 : 0;
+  const label = title ?? fac?.name ?? `Facção ${effectiveAxis}`;
+
+  return (
+    <div
+      className={`shrink-0 rounded-lg border bg-[#050814] relative overflow-hidden inline-flex items-center justify-center shadow-sm ${className}`}
+      style={{
+        width: size,
+        height: size,
+        borderColor: `${effectiveColor}b3`,
+        boxShadow: `0 0 10px ${effectiveColor}26`,
+      }}
+      title={label}
+    >
+      {!imgFailed ? (
+        <img
+          src={imgSrc}
+          alt={label}
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-cover scale-[1.12] select-none pointer-events-none"
+        />
+      ) : (
+        <div className="w-full h-full p-1 flex items-center justify-center bg-slate-950">
+          <FactionSigilSvg
+            color={effectiveColor}
+            axis={effectiveAxis}
+            lifeFormId={fac?.lifeFormId}
+            techStyle={fac?.techStyle}
+            variant={variant}
+          />
+        </div>
+      )}
+
+      {/* Left faction color standard ribbon */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-[3px] pointer-events-none"
+        style={{ backgroundColor: effectiveColor }}
+      />
+
+      {/* Crisp heraldic icon badge combining flag artwork + faction icon */}
+      {showEmblemBadge && size >= 22 && (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-0.5 right-0.5 rounded bg-[#050914]/92 border p-0.5 pointer-events-none flex items-center justify-center shadow"
+          style={{
+            width: badgeSize,
+            height: badgeSize,
+            borderColor: `${effectiveColor}cc`,
+          }}
+        >
+          <FactionSigilSvg
+            color={effectiveColor}
+            axis={effectiveAxis}
+            lifeFormId={fac?.lifeFormId}
+            techStyle={fac?.techStyle}
+            variant={variant}
+          />
+        </span>
+      )}
+    </div>
+  );
+};
+
 export const FactionCrest: React.FC<{
+  factionId?: string | null;
   color: string;
   axis: 'Tradicionalistas' | 'Reformistas' | 'Mercantil' | 'Militar';
   size?: number;
   className?: string;
-}> = ({ color, axis, size = 28, className = '' }) => {
+}> = ({ factionId, color, axis, size = 28, className = '' }) => {
   return (
-    <div
-      className={`shrink-0 rounded-lg border border-slate-700/80 bg-slate-950/90 flex items-center justify-center p-0.5 ${className}`}
-      style={{ width: size, height: size, borderColor: `${color}66` }}
-    >
-      <svg viewBox="0 0 16 16" className="w-full h-full" shapeRendering="crispEdges">
-        <rect x="3" y="2" width="10" height="8" fill={color} fillOpacity="0.28" />
-        <rect x="4" y="10" width="8" height="3" fill={color} fillOpacity="0.28" />
-        <rect x="6" y="13" width="4" height="1" fill={color} fillOpacity="0.5" />
-        <rect x="3" y="2" width="1" height="8" fill={color} />
-        <rect x="12" y="2" width="1" height="8" fill={color} />
-        <rect x="4" y="2" width="8" height="1" fill={color} />
-        {axis === 'Militar' && (
-          <>
-            <rect x="7" y="4" width="2" height="7" fill="#f8fafc" />
-            <rect x="5" y="9" width="6" height="1" fill={color} />
-          </>
-        )}
-        {axis === 'Mercantil' && (
-          <>
-            <rect x="6" y="5" width="4" height="4" fill="#fbbf24" />
-            <rect x="7" y="4" width="2" height="6" fill="#fef08a" />
-          </>
-        )}
-        {axis === 'Tradicionalistas' && (
-          <>
-            <rect x="5" y="5" width="6" height="2" fill={color} />
-            <rect x="7" y="4" width="2" height="7" fill="#fde68a" />
-          </>
-        )}
-        {axis === 'Reformistas' && (
-          <>
-            <rect x="7" y="4" width="2" height="6" fill="#38bdf8" />
-            <rect x="5" y="6" width="6" height="2" fill="#e0f2fe" />
-          </>
-        )}
-      </svg>
-    </div>
+    <FactionFlag
+      factionId={factionId}
+      color={color}
+      axis={axis}
+      size={size}
+      className={className}
+    />
   );
 };

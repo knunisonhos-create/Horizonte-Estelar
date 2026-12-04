@@ -184,6 +184,7 @@ import {
   loadSavedCampaign,
   saveCampaign,
 } from './engine/save';
+import { setLiveCycleClock, useCycleClock } from './engine/cycleClock';
 import {
   CHARACTER_ATTRIBUTE_MAX,
   CHARACTER_ATTRIBUTES_BY_ID,
@@ -212,6 +213,7 @@ import { ShipAndCrewPanel } from './components/ShipAndCrewPanel';
 import { ConsumablesPanel } from './components/ConsumablesPanel';
 import { MissionsAndCodexPanel, MissionCornerHud } from './components/MissionsAndCodexPanel';
 import { GalacticWarPanel } from './components/GalacticWarPanel';
+import { FactionFlag } from './components/SpriteArt';
 import {
   CustomsInspectionModal,
   HegemonyDecreeModal,
@@ -236,7 +238,7 @@ import { resolveMainMissionChoice } from './engine/mainMissionsEngine';
 import { CombatPanel, type FleeState } from './components/CombatPanel';
 import { HyperspaceWarpOverlay } from './components/HyperspaceWarpOverlay';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { getEquipmentMeta, getLevelStyle, RARITY_STYLES, TECH_CATEGORY_META } from './utils/formatting';
+import { getEquipmentMeta, getLevelStyle, HUD_METRIC_COLORS, RARITY_STYLES, TECH_CATEGORY_META } from './utils/formatting';
 import {
   enterGameFullscreen,
   exitGameFullscreen,
@@ -359,6 +361,48 @@ function storeInCompartment(
   };
 }
 
+const TopCycleHudMetric = React.memo(function TopCycleHudMetric({
+  galacticCycle,
+  fallbackElapsedSec,
+}: {
+  galacticCycle: number;
+  fallbackElapsedSec: number;
+}) {
+  const live = useCycleClock(galacticCycle, fallbackElapsedSec);
+  const cyclePct = Math.max(
+    0,
+    Math.min(100, (live.elapsedSec / GALACTIC_CYCLE_DURATION_SEC) * 100)
+  );
+  const remainingSec = Math.max(
+    0,
+    Math.ceil(GALACTIC_CYCLE_DURATION_SEC - live.elapsedSec)
+  );
+  const rMin = Math.floor(remainingSec / 60);
+  const rSec = remainingSec % 60;
+  const remStr = `${String(rMin).padStart(2, '0')}:${String(rSec).padStart(2, '0')}`;
+  return (
+    <div
+      className="min-w-0 col-span-2 sm:col-span-1"
+      title={`Ciclo Galáctico #${live.cycle} · Avanço: ${Math.round(cyclePct)}% (próximo em ${remStr})`}
+    >
+      <div className="flex items-center justify-between gap-1 text-slate-300 leading-tight whitespace-nowrap">
+        <span className="text-[11px] sm:text-xs font-medium truncate">
+          Ciclo #{live.cycle}
+        </span>
+        <span className={`shrink-0 font-mono-tabular font-bold text-xs sm:text-sm ${HUD_METRIC_COLORS.cycle.text}`}>
+          {Math.round(cyclePct)}% · {remStr}
+        </span>
+      </div>
+      <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+        <div
+          className={`h-full ${HUD_METRIC_COLORS.cycle.bar}`}
+          style={{ width: `${cyclePct}%` }}
+        />
+      </div>
+    </div>
+  );
+});
+
 export default function App() {
   const [saveRefreshNonce, setSaveRefreshNonce] = useState(0);
   const existingSave = useMemo(() => loadSavedCampaign(), [saveRefreshNonce]);
@@ -400,6 +444,8 @@ export default function App() {
   const [atPhenomenonId, setAtPhenomenonId] = useState<string | null>(null);
   const [focusedPlanetId, setFocusedPlanetId] = useState<string | null>(null);
   const [planetFocusNonce, setPlanetFocusNonce] = useState<number>(0);
+  const [focusedPhenomenonId, setFocusedPhenomenonId] = useState<string | null>(null);
+  const [phenomenonFocusNonce, setPhenomenonFocusNonce] = useState<number>(0);
   const [planetTravelNonce, setPlanetTravelNonce] = useState<number>(0);
   const [approachedPlanetId, setApproachedPlanetId] = useState<string | null>(null);
   const approachedPlanetIdRef = useRef<string | null>(null);
@@ -476,6 +522,7 @@ export default function App() {
   const [missionsHudOpen, setMissionsHudOpen] = useState(true);
   const [systemHudOpen, setSystemHudOpen] = useState(true);
   const [leftHudCollapsed, setLeftHudCollapsed] = useState(false);
+  const [rightHudCollapsed, setRightHudCollapsed] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(() => isDocumentFullscreen());
 
   const [cycleTransitionBanner, setCycleTransitionBanner] = useState<{
@@ -492,6 +539,7 @@ export default function App() {
   useEffect(() => {
     if (narratedTutorialActive) {
       setLeftHudCollapsed(false);
+      setRightHudCollapsed(false);
     }
   }, [narratedTutorialActive]);
 
@@ -623,6 +671,62 @@ export default function App() {
     }, 9500);
   }, []);
 
+  // Real-time clock decoupled from React campaign state to eliminate 4x/sec global re-renders
+  const liveSimTimeRef = useRef({
+    campaignKey: '',
+    cycle: 1,
+    gameTimeSeconds: 0,
+    cycleElapsedSec: 0,
+    eventCooldownSec: 0,
+    pendingSupplyDrain: 0,
+    pendingCrewHealthDelta: 0,
+  });
+
+  const withLiveSimTime = useCallback((state: PlayerCampaignState): PlayerCampaignState => {
+    const live = liveSimTimeRef.current;
+    if (!live.campaignKey) return state;
+    return {
+      ...state,
+      gameTimeSeconds: live.gameTimeSeconds,
+      cycleElapsedSec: live.cycleElapsedSec,
+      eventCooldownSec: live.eventCooldownSec,
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!campaign) {
+      liveSimTimeRef.current.campaignKey = '';
+      return;
+    }
+    const key = `${campaign.playerName}::${campaign.chosenSpeciesId}::${campaign.ships[0]?.uid ?? ''}`;
+    const live = liveSimTimeRef.current;
+    if (live.campaignKey !== key) {
+      live.campaignKey = key;
+      live.cycle = campaign.galacticCycle;
+      live.gameTimeSeconds = campaign.gameTimeSeconds;
+      live.cycleElapsedSec = campaign.cycleElapsedSec;
+      live.eventCooldownSec = campaign.eventCooldownSec ?? 0;
+      live.pendingSupplyDrain = 0;
+      live.pendingCrewHealthDelta = 0;
+      setLiveCycleClock(campaign.galacticCycle, campaign.cycleElapsedSec, true);
+    } else if (live.cycle !== campaign.galacticCycle) {
+      live.cycle = campaign.galacticCycle;
+      live.cycleElapsedSec = campaign.cycleElapsedSec;
+      live.gameTimeSeconds = Math.max(live.gameTimeSeconds, campaign.gameTimeSeconds);
+      live.pendingSupplyDrain = 0;
+      live.pendingCrewHealthDelta = 0;
+      setLiveCycleClock(campaign.galacticCycle, campaign.cycleElapsedSec, true);
+    }
+  }, [
+    campaign?.playerName,
+    campaign?.chosenSpeciesId,
+    campaign?.ships,
+    campaign?.galacticCycle,
+    campaign?.gameTimeSeconds,
+    campaign?.cycleElapsedSec,
+    campaign?.eventCooldownSec,
+  ]);
+
   // Auto-save throttled & deferred to idle time so JSON serialization never stutters cycle transitions
   const lastSaveAtRef = useRef(0);
   const pendingSaveHandleRef = useRef<{ kind: 'idle' | 'timeout'; id: number } | null>(null);
@@ -634,7 +738,7 @@ export default function App() {
         pendingSaveHandleRef.current = null;
         lastSaveAtRef.current = Date.now();
         if (campaignRef.current) {
-          saveCampaign(campaignRef.current);
+          saveCampaign(withLiveSimTime(campaignRef.current));
         }
       };
       const win = window as Window & {
@@ -649,7 +753,7 @@ export default function App() {
         pendingSaveHandleRef.current = { kind: 'timeout', id };
       }
     }
-  }, [campaign]);
+  }, [campaign, withLiveSimTime]);
 
   useEffect(() => {
     const onUnload = () => {
@@ -662,11 +766,11 @@ export default function App() {
         }
         pendingSaveHandleRef.current = null;
       }
-      if (campaignRef.current) saveCampaign(campaignRef.current);
+      if (campaignRef.current) saveCampaign(withLiveSimTime(campaignRef.current));
     };
     window.addEventListener('beforeunload', onUnload);
     return () => window.removeEventListener('beforeunload', onUnload);
-  }, []);
+  }, [withLiveSimTime]);
 
   useEffect(() => {
     if (campaign && !campaign.openingCompleted && !vnNodes) {
@@ -717,15 +821,28 @@ export default function App() {
     };
   }, [currentSystemSummary, depletedDeposits, planetOverrides]);
 
+  const hasCrewSupplies = (campaign?.supplies ?? 0) > 0;
   const bonuses = useMemo(
     () => (campaign ? computeCrewBonuses(campaign) : null),
-    [campaign]
+    [
+      hasCrewSupplies,
+      campaign?.crewHealth,
+      campaign?.healthPotency,
+      campaign?.crew,
+      campaign?.originBonuses,
+      campaign?.character,
+      campaign?.chosenSpeciesId,
+      campaign?.chosenFactionId,
+      campaign?.specialAbilityIds,
+      campaign?.ships,
+      campaign?.factionCommand,
+    ]
   );
 
   const activeShip = useMemo(() => {
     if (!campaign) return null;
     return campaign.ships.find((s) => s.uid === campaign.activeShipUid) ?? campaign.ships[0];
-  }, [campaign]);
+  }, [campaign?.ships, campaign?.activeShipUid]);
 
   const shipStats = useMemo(() => {
     if (!activeShip || !bonuses) return null;
@@ -743,7 +860,7 @@ export default function App() {
       techLevel,
       customName: ship.customName,
     }));
-  }, [campaign]);
+  }, [campaign?.ships, campaign?.activeShipUid, campaign?.factionCommand, campaign?.chosenFactionId]);
 
   const combatMissionTarget = useMemo(() => {
     if (!campaign || !currentSystem) return null;
@@ -758,7 +875,7 @@ export default function App() {
           !m.targetEnemyDefeated
       ) ?? null
     );
-  }, [campaign, currentSystem]);
+  }, [campaign?.missions, currentSystem]);
 
   const prevInCombatRef = useRef(false);
   useEffect(() => {
@@ -780,7 +897,19 @@ export default function App() {
 
   const playerRankInfo = useMemo(
     () => (campaign ? getPlayerFactionRank(campaign) : null),
-    [campaign]
+    [
+      campaign?.chosenFactionId,
+      campaign?.factionRenown,
+      campaign?.factionCommand,
+      campaign?.planetOverrides,
+      campaign?.missions,
+      campaign?.systemOwnerOverrides,
+      campaign?.galacticWars,
+      campaign?.factionAlliances,
+      campaign?.activeWars,
+      campaign?.vassals,
+      campaign?.galacticFederationActive,
+    ]
   );
 
   const prevRankTrackerRef = useRef<{ campaignKey: string; factionId: string; rank: number } | null>(null);
@@ -882,7 +1011,7 @@ export default function App() {
       campaign && currentSystem
         ? getHighestLivingPlanetInSystem(currentSystem, campaign)
         : null,
-    [campaign, currentSystem]
+    [campaign?.planetOverrides, currentSystem]
   );
 
   const handleTriggerPlanetaryDefense = useCallback(() => {
@@ -1027,7 +1156,11 @@ export default function App() {
       ) {
         return false;
       }
-      if (!opts?.ignoreCooldown && (cur.eventCooldownSec ?? 0) > 0) {
+      const effectiveCooldown = Math.max(
+        cur.eventCooldownSec ?? 0,
+        liveSimTimeRef.current.eventCooldownSec
+      );
+      if (!opts?.ignoreCooldown && effectiveCooldown > 0) {
         return false;
       }
       if (opts?.forceChancePct !== undefined && Math.random() * 100 >= opts.forceChancePct) {
@@ -1041,6 +1174,7 @@ export default function App() {
       setMining(null);
       setActiveNarrativeEvent(session);
       if (!opts?.ignoreCooldown) {
+        liveSimTimeRef.current.eventCooldownSec = 56;
         setCampaign((prev) => (prev ? { ...prev, eventCooldownSec: 56 } : prev));
       }
       soundEngine.playEvent();
@@ -2455,56 +2589,130 @@ export default function App() {
         notify(`Contato com o solo: a tripulação perde ${surfaceCrewDamage} de saúde.`);
       }
 
+      const liveClock = liveSimTimeRef.current;
+      const prevLiveGt = liveClock.gameTimeSeconds || c.gameTimeSeconds;
+      const nextLiveGt = prevLiveGt + dt;
+      const nextLiveCycleSec = liveClock.cycleElapsedSec + dt;
+      const nextLiveEventCd = Math.max(0, liveClock.eventCooldownSec - dt);
+      liveClock.gameTimeSeconds = nextLiveGt;
+      liveClock.cycleElapsedSec = nextLiveCycleSec;
+      liveClock.eventCooldownSec = nextLiveEventCd;
+
+      // Update cycle HUD countdown independently (emits to React subscribers at most 1x/sec)
+      setLiveCycleClock(c.galacticCycle, nextLiveCycleSec);
+
+      // Compute incremental supply & crew-health deltas in memory; only flush to campaign React state when meaningful thresholds cross
+      const supplyRate = inOrbit ? 0 : computeCrewSupplyDrainPerSec(c.crew, bon.supplyCostMult);
+      if (supplyRate > 0) {
+        liveClock.pendingSupplyDrain += supplyRate * dt;
+      }
+      const suppliesHitZero = c.supplies > 0 && c.supplies - liveClock.pendingSupplyDrain <= 0;
+      const flushSupplies = liveClock.pendingSupplyDrain >= 1 || suppliesHitZero;
+
+      const maxCrewHealth = 100 + Math.max(0, c.healthPotency ?? 0);
+      const curCrewHealth = c.crewHealth ?? 100;
+      const master = c.crew.find((member) => member.status === 'ativo' && member.role === 'mestre_tripulacao');
+      const masterRaw = master
+        ? master.skill * (c.supplies > 0 ? 1 : 0.5) * computeCrewHarmony(c).efficiencyMult
+        : 0;
+      let abilityRegen = 0;
+      for (const abilityId of c.specialAbilityIds ?? []) {
+        abilityRegen += SPECIAL_ABILITIES_BY_ID[abilityId]?.healthRegenPerSec ?? 0;
+      }
+      const buffCrewHealthRate = c.eventCrewBuffLabel
+        ? /Fadiga/i.test(c.eventCrewBuffLabel)
+          ? -0.1
+          : 0.25
+        : 0;
+      const crewRate = masterRaw * 0.004 + abilityRegen + buffCrewHealthRate;
+      if (
+        surfaceCrewDamage > 0 ||
+        (crewRate > 0 && curCrewHealth < maxCrewHealth) ||
+        (crewRate < 0 && curCrewHealth > 0)
+      ) {
+        liveClock.pendingCrewHealthDelta += crewRate * dt - surfaceCrewDamage;
+      } else {
+        liveClock.pendingCrewHealthDelta = 0;
+      }
+      const projectedCrewHealth = Math.max(
+        0,
+        Math.min(maxCrewHealth, curCrewHealth + liveClock.pendingCrewHealthDelta)
+      );
+      const flushCrewHealth =
+        surfaceCrewDamage > 0 ||
+        Math.abs(liveClock.pendingCrewHealthDelta) >= 0.5 ||
+        (curCrewHealth < maxCrewHealth && projectedCrewHealth >= maxCrewHealth) ||
+        (curCrewHealth > 0 && projectedCrewHealth <= 0);
+
+      const activeShipForCheck = c.ships.find((s) => s.uid === c.activeShipUid) ?? c.ships[0];
+      const connectedExtractorsCount = activeShipForCheck?.extractorIds?.length ?? 0;
+      const miningFuelBurn = mine && (mine.warmup ?? 0) <= 0 ? (0.015 + connectedExtractorsCount * 0.04) * dt : 0;
+      const defBonusMult =
+        inCombat && planetaryDefenseRef.current?.active
+          ? 1 + (planetaryDefenseRef.current.bonusPct ?? 0) / 100
+          : 1;
+      const effectiveMaxShield = Math.round(st.maxShield * defBonusMult);
+      const needsShieldRegen =
+        Boolean(activeShipForCheck && activeShipForCheck.currentShield < effectiveMaxShield) &&
+        st.shieldRegen > 0;
+      const needsHullRegen =
+        Boolean(!inCombat && activeShipForCheck && activeShipForCheck.currentHull < st.maxHull) &&
+        bon.hullRegenPerSec > 0;
+
+      const cosmicSeedGain =
+        c.eventCosmicSeedActive && Math.floor(nextLiveGt / 10) > Math.floor(prevLiveGt / 10) ? 1 : 0;
+      const clearTempBuff = Boolean(c.eventCrewBuffUntilSec && nextLiveGt >= c.eventCrewBuffUntilSec);
+      const hasActiveAbilityCooldown =
+        inCombat &&
+        Math.floor(nextLiveGt) > Math.floor(c.gameTimeSeconds) &&
+        Object.values(c.abilityCooldowns ?? {}).some((readyAt) => readyAt > prevLiveGt);
+      const cycleDue = nextLiveCycleSec >= GALACTIC_CYCLE_DURATION_SEC;
+
+      const needsCampaignStateFlush =
+        cycleDue ||
+        flushSupplies ||
+        flushCrewHealth ||
+        miningFuelBurn > 0 ||
+        minedUnits > 0 ||
+        needsShieldRegen ||
+        needsHullRegen ||
+        atmosphericRiskDamage > 0 ||
+        Boolean(atmosphericRevealPlanetId) ||
+        (atmosphericRiskRenownPenalty !== 0 && Boolean(atmosphericRiskFactionId)) ||
+        cosmicSeedGain > 0 ||
+        clearTempBuff ||
+        hasActiveAbilityCooldown;
+
+      if (!needsCampaignStateFlush) {
+        return;
+      }
+
       setCampaign((prev) => {
         if (!prev) return prev;
         const ship = prev.ships.find((s) => s.uid === prev.activeShipUid) ?? prev.ships[0];
         const shipDerived = computeShipDerivedStats(ship, computeCrewBonuses(prev));
 
-        // Supplies drain ONLY outside planet orbit
-        const supplyDrain = inOrbit ? 0 : computeCrewSupplyDrainPerSec(prev.crew, bon.supplyCostMult) * dt;
-        const nextSupplies = Math.max(0, prev.supplies - supplyDrain);
+        const drainToApply = liveSimTimeRef.current.pendingSupplyDrain;
+        liveSimTimeRef.current.pendingSupplyDrain = 0;
+        const nextSupplies = Math.max(0, prev.supplies - drainToApply);
 
-        const connectedExtractorsCount = ship?.extractorIds?.length ?? 0;
-        const miningFuelBurn = mine && (mine.warmup ?? 0) <= 0 ? (0.015 + connectedExtractorsCount * 0.04) * dt : 0;
         const nextFuel = Math.max(0, prev.fuel - miningFuelBurn);
         if (miningFuelBurn > 0 && nextFuel <= 0) {
           setMining(null);
           notify('Combustível esgotado devido aos extratores conectados! A extração foi interrompida.');
         }
 
-        const maxCrewHealth = 100 + Math.max(0, prev.healthPotency ?? 0);
-        const master = prev.crew.find((member) => member.status === 'ativo' && member.role === 'mestre_tripulacao');
-        const masterRaw = master
-          ? master.skill * (prev.supplies > 0 ? 1 : 0.5) * computeCrewHarmony(prev).efficiencyMult
-          : 0;
-        let abilityRegen = 0;
-        for (const abilityId of prev.specialAbilityIds ?? []) {
-          abilityRegen += SPECIAL_ABILITIES_BY_ID[abilityId]?.healthRegenPerSec ?? 0;
-        }
-        const buffCrewHealthRate = prev.eventCrewBuffLabel
-          ? /Fadiga/i.test(prev.eventCrewBuffLabel)
-            ? -0.1
-            : 0.25
-          : 0;
-        let nextCrewHealth = Math.max(
+        const prevMaxCrewHealth = 100 + Math.max(0, prev.healthPotency ?? 0);
+        const healthDeltaToApply = liveSimTimeRef.current.pendingCrewHealthDelta;
+        liveSimTimeRef.current.pendingCrewHealthDelta = 0;
+        const nextCrewHealth = Math.max(
           0,
-          Math.min(
-            maxCrewHealth,
-            (prev.crewHealth ?? 100) + (masterRaw * 0.004 + abilityRegen + buffCrewHealthRate) * dt
-          )
+          Math.min(prevMaxCrewHealth, (prev.crewHealth ?? 100) + healthDeltaToApply)
         );
-        if (surfaceCrewDamage > 0) {
-          nextCrewHealth = Math.max(0, nextCrewHealth - surfaceCrewDamage);
-        }
 
-        // Passive shield & engineer hull regeneration (scaled by active Planetary Defense buff in combat)
-        const defBonusMult =
-          inCombat && planetaryDefenseRef.current?.active
-            ? 1 + (planetaryDefenseRef.current.bonusPct ?? 0) / 100
-            : 1;
-        const effectiveMaxShield = Math.round(shipDerived.maxShield * defBonusMult);
+        const prevEffectiveMaxShield = Math.round(shipDerived.maxShield * defBonusMult);
         const shieldGain =
-          ship.currentShield < effectiveMaxShield
+          ship.currentShield < prevEffectiveMaxShield
             ? shipDerived.shieldRegen * defBonusMult * (inCombat ? 0.55 : 1.0) * dt
             : 0;
         const hullGain =
@@ -2524,7 +2732,7 @@ export default function App() {
           ).nextCargo;
         }
 
-        let nextShield = Math.min(effectiveMaxShield, ship.currentShield + shieldGain);
+        let nextShield = Math.min(prevEffectiveMaxShield, ship.currentShield + shieldGain);
         let nextHull = Math.min(shipDerived.maxHull, ship.currentHull + hullGain);
 
         if (atmosphericRiskDamage > 0) {
@@ -2572,16 +2780,6 @@ export default function App() {
           };
         }
 
-        const cosmicSeedGain =
-          prev.eventCosmicSeedActive &&
-          Math.floor((prev.gameTimeSeconds + dt) / 10) > Math.floor(prev.gameTimeSeconds / 10)
-            ? 1
-            : 0;
-        const nextEventCooldown = Math.max(0, (prev.eventCooldownSec ?? 0) - dt);
-        const clearTempBuff = Boolean(
-          prev.eventCrewBuffUntilSec && prev.gameTimeSeconds + dt >= prev.eventCrewBuffUntilSec
-        );
-
         const nextMissionsTick =
           minedUnits > 0 && mine
             ? prev.missions.map((m) =>
@@ -2597,8 +2795,8 @@ export default function App() {
 
         const baseUpdated: PlayerCampaignState = {
           ...prev,
-          gameTimeSeconds: prev.gameTimeSeconds + dt,
-          cycleElapsedSec: prev.cycleElapsedSec + dt,
+          gameTimeSeconds: liveSimTimeRef.current.gameTimeSeconds,
+          cycleElapsedSec: liveSimTimeRef.current.cycleElapsedSec,
           supplies: nextSupplies + cosmicSeedGain,
           fuel: nextFuel,
           crewHealth: nextCrewHealth,
@@ -2607,7 +2805,7 @@ export default function App() {
           missions: nextMissionsTick,
           planetOverrides: nextPlanetOverrides,
           factionRenown: nextRenown,
-          eventCooldownSec: nextEventCooldown,
+          eventCooldownSec: liveSimTimeRef.current.eventCooldownSec,
           ...(clearTempBuff ? { eventCrewBuffLabel: undefined, eventCrewBuffUntilSec: undefined } : {}),
         };
 
@@ -2615,6 +2813,10 @@ export default function App() {
           const cycleRes = advanceGalacticCycleWithCommand(baseUpdated);
           const announcement = cycleRes.announcements.length > 0 ? cycleRes.announcements[0] : null;
           pendingCycleAnnouncementRef.current = announcement;
+          liveSimTimeRef.current.cycleElapsedSec = 0;
+          liveSimTimeRef.current.pendingSupplyDrain = 0;
+          liveSimTimeRef.current.pendingCrewHealthDelta = 0;
+          setLiveCycleClock(cycleRes.nextCampaign.galacticCycle, 0, true);
           return cycleRes.nextCampaign;
         }
 
@@ -2886,6 +3088,7 @@ export default function App() {
     setTravelTargetPhenomenonId(null);
     setAtPhenomenonId(null);
     setFocusedPlanetId(null);
+    setFocusedPhenomenonId(null);
     setApproachedPlanetId(null);
     if (scanRafRef.current !== null) {
       cancelAnimationFrame(scanRafRef.current);
@@ -2980,9 +3183,25 @@ export default function App() {
   // Planet & Phenomenon Interactions
   const handleSelectPlanet = useCallback((planetId: string) => {
     soundEngine.playClick();
+    setFocusedPhenomenonId(null);
     setFocusedPlanetId(planetId);
     setPlanetFocusNonce((n) => n + 1);
     setDrawer((d) => (d.kind === 'planet' || d.kind === 'phenomenon' ? { kind: 'none' } : d));
+  }, []);
+
+  const handleSelectPhenomenon = useCallback((phenomenonId: string) => {
+    soundEngine.playClick();
+    setFocusedPlanetId(null);
+    setFocusedPhenomenonId(phenomenonId);
+    setPhenomenonFocusNonce((n) => n + 1);
+    setDrawer((d) => (d.kind === 'planet' || d.kind === 'phenomenon' ? { kind: 'none' } : d));
+  }, []);
+
+  const handleOpenPhenomenonPanel = useCallback((phenomenonId: string) => {
+    soundEngine.playClick();
+    setFocusedPlanetId(null);
+    setFocusedPhenomenonId(phenomenonId);
+    setDrawer({ kind: 'phenomenon', phenomenonId });
   }, []);
 
   const handleTravelToPlanet = useCallback((planetId: string) => {
@@ -3002,10 +3221,11 @@ export default function App() {
       scanRafRef.current = null;
     }
     setScanningPlanet(null);
+    setFocusedPhenomenonId(null);
     setFocusedPlanetId(planetId);
     setTravelTargetPlanetId(planetId);
     setPlanetTravelNonce((n) => n + 1);
-    setDrawer((d) => (d.kind === 'planet' ? { kind: 'none' } : d));
+    setDrawer((d) => (d.kind === 'planet' || d.kind === 'phenomenon' ? { kind: 'none' } : d));
     setCampaign((prev) => (prev ? { ...prev, orbitingPlanetId: null } : prev));
     if (departedPlanet) {
       window.setTimeout(() => {
@@ -3032,6 +3252,7 @@ export default function App() {
     setTravelTargetPhenomenonId(null);
     setAtPhenomenonId(null);
     setApproachedPlanetId(planetId);
+    setFocusedPhenomenonId(null);
     setFocusedPlanetId(planetId);
   }, []);
 
@@ -3564,8 +3785,11 @@ export default function App() {
       scanRafRef.current = null;
     }
     setScanningPlanet(null);
+    setFocusedPlanetId(null);
+    setFocusedPhenomenonId(phenId);
     setTravelTargetPhenomenonId(phenId);
     setPlanetTravelNonce((n) => n + 1);
+    setDrawer((d) => (d.kind === 'planet' || d.kind === 'phenomenon' ? { kind: 'none' } : d));
     setCampaign((prev) => (prev ? { ...prev, orbitingPlanetId: null } : prev));
     if (departedPlanet) {
       window.setTimeout(() => {
@@ -3578,7 +3802,8 @@ export default function App() {
     shipMovingInSpaceRef.current = false;
     setTravelTargetPhenomenonId(null);
     setAtPhenomenonId(phenId);
-    setDrawer({ kind: 'phenomenon', phenomenonId: phenId });
+    setFocusedPlanetId(null);
+    setFocusedPhenomenonId(phenId);
     notify('Nave posicionada junto ao fenômeno espacial.');
   }, [notify]);
 
@@ -5653,7 +5878,8 @@ export default function App() {
     if (!ab || ab.kind !== 'combate_ativa' || !ab.combatAction) return;
 
     const readyAt = campaign.abilityCooldowns?.[abilityId] ?? 0;
-    if (campaign.gameTimeSeconds < readyAt) return;
+    const liveGt = Math.max(campaign.gameTimeSeconds, liveSimTimeRef.current.gameTimeSeconds);
+    if (liveGt < readyAt) return;
 
     soundEngine.playClick();
     const act = ab.combatAction;
@@ -5661,6 +5887,7 @@ export default function App() {
       if (!prev) return prev;
       const curShip = prev.ships.find((s) => s.uid === prev.activeShipUid) ?? prev.ships[0];
       const st = computeShipDerivedStats(curShip, computeCrewBonuses(prev));
+      const gt = Math.max(prev.gameTimeSeconds, liveSimTimeRef.current.gameTimeSeconds);
       const nextShips =
         act.hullHeal || act.shieldRestore
           ? prev.ships.map((s) =>
@@ -5676,10 +5903,11 @@ export default function App() {
 
       return {
         ...prev,
+        gameTimeSeconds: gt,
         ships: nextShips,
         abilityCooldowns: {
           ...(prev.abilityCooldowns ?? {}),
-          [abilityId]: prev.gameTimeSeconds + (ab.cooldownSec ?? 24),
+          [abilityId]: gt + (ab.cooldownSec ?? 24),
         },
       };
     });
@@ -6788,6 +7016,7 @@ export default function App() {
           <SolarSystemViewport
             system={currentSystem}
             campaign={campaign}
+            paused={showGalacticMap || Boolean(warpTransition)}
             timeScale={
               narratedTutorialActive || activeEventPanelOpen || hullDestroyedModal || Boolean(warpTransition)
                 ? 0
@@ -6797,12 +7026,14 @@ export default function App() {
             selectedPlanetId={focusedPlanetId}
             planetFocusNonce={planetFocusNonce}
             planetTravelNonce={planetTravelNonce}
-            selectedPhenomenonId={drawer.kind === 'phenomenon' ? drawer.phenomenonId : null}
+            selectedPhenomenonId={focusedPhenomenonId ?? (drawer.kind === 'phenomenon' ? drawer.phenomenonId : null)}
+            phenomenonFocusNonce={phenomenonFocusNonce}
             rightPanelOpen={rightPanelOpen}
             rightPanelHalfScreen={rightPanelOpen}
             travelTargetPlanetId={travelTargetPlanetId}
             travelTargetPhenomenonId={travelTargetPhenomenonId}
             approachedPlanetId={approachedPlanetId}
+            atPhenomenonId={atPhenomenonId}
             scanningPlanet={scanningPlanet}
             hideFloatingPlanetAction={
               rightPanelOpen ||
@@ -6835,11 +7066,13 @@ export default function App() {
             planetDefenseCooldowns={planetDefenseCooldowns}
             squadronShips={squadronShips}
             onSelectPlanet={handleSelectPlanet}
-            onSelectPhenomenon={(phenomenonId) => setDrawer({ kind: 'phenomenon', phenomenonId })}
+            onSelectPhenomenon={handleSelectPhenomenon}
             onManualMapMove={handleManualMapMove}
             onArrivedAtPlanetApproach={handleArrivedAtPlanetApproach}
             onLeavePlanetApproach={handleLeavePlanetApproach}
             onStartPlanetTravel={handleTravelToPlanet}
+            onStartPhenomenonTravel={handleTravelToPhenomenon}
+            onOpenPhenomenonPanel={handleOpenPhenomenonPanel}
             onStartPlanetScan={handleStartPlanetScan}
             onEnterPlanetOrbit={handleEnterPlanetOrbit}
             onArrivedAtPlanetOrbit={handleArrivedAtPlanetOrbit}
@@ -6848,13 +7081,40 @@ export default function App() {
               shipMovingInSpaceRef.current = Boolean(isMoving && !orbId);
               if (atPhenomenonId) {
                 const ph = currentSystem.phenomena.find((item) => item.id === atPhenomenonId);
-                if (!ph || Math.hypot(pos.x - ph.position.x, pos.z - ph.position.z) > 10.5) {
+                if (!ph) {
                   setAtPhenomenonId(null);
+                } else {
+                  let phX = ph.position.x;
+                  let phZ = ph.position.z;
+                  if (ph.kind === 'cometa_errante' && ph.orbitRadius) {
+                    const gt = liveSimTimeRef.current.gameTimeSeconds || campaignRef.current?.gameTimeSeconds || 0;
+                    const ang = (ph.orbitPhase ?? 0) + gt * (ph.orbitSpeed ?? 0.03);
+                    const ecc = ph.eccentricity ?? 0.4;
+                    phX = Math.cos(ang) * ph.orbitRadius;
+                    phZ = Math.sin(ang) * ph.orbitRadius * (1 - ecc);
+                  }
+                  const maxDist =
+                    ph.kind === 'buraco_negro'
+                      ? currentSystem.starExclusionRadius + 6.5
+                      : ph.kind === 'cometa_errante'
+                      ? 14
+                      : 10.5;
+                  if (Math.hypot(pos.x - phX, pos.z - phZ) > maxDist) {
+                    setAtPhenomenonId(null);
+                  }
                 }
               }
-              setCampaign((prev) =>
-                prev ? { ...prev, playerPos: pos, orbitingPlanetId: orbId } : prev
-              );
+              setCampaign((prev) => {
+                if (!prev) return prev;
+                if (
+                  prev.playerPos.x === pos.x &&
+                  prev.playerPos.z === pos.z &&
+                  prev.orbitingPlanetId === orbId
+                ) {
+                  return prev;
+                }
+                return { ...prev, playerPos: pos, orbitingPlanetId: orbId };
+              });
             }}
             onStartMissionCombat={(mission) => {
               const facId = mission.targetFactionId ?? currentSystem.controllingFactionId ?? FACTIONS[0].id;
@@ -6911,48 +7171,51 @@ export default function App() {
           onStartNarratedTutorial={handleStartNarratedTutorial}
         />
       )}
-      <header className="relative z-30 w-full shrink-0 px-4 py-3 bg-[#070b15]/95 border-b border-slate-800/90">
-        <div className="w-full flex items-stretch gap-4 xl:gap-6 text-[15px] xl:text-lg">
+      <header className="relative z-30 w-full shrink-0 px-3 py-2 bg-[#070b15]/95 border-b border-slate-800/90">
+        <div className="w-full grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 lg:gap-3 text-xs">
           {/* 1. Créditos */}
-          <div className="flex-1 min-w-[92px]" title="Créditos">
-            <div className="flex items-center justify-between gap-1.5 text-slate-300 leading-tight whitespace-nowrap">
-              <span className="font-medium">Créditos</span>
-              <span className="shrink-0 font-mono-tabular font-bold text-lg xl:text-xl text-amber-300">
+          <div className="min-w-0" title="Créditos">
+            <div className="flex items-center justify-between gap-1 text-slate-300 leading-tight whitespace-nowrap">
+              <span className="text-[11px] sm:text-xs font-medium truncate">Créditos</span>
+              <span className={`shrink-0 font-mono-tabular font-bold text-xs sm:text-sm ${HUD_METRIC_COLORS.credits.text}`}>
                 {campaign.credits.toLocaleString('pt-BR')}
               </span>
             </div>
-            <div className="h-3 bg-slate-800 rounded-full overflow-hidden mt-2">
-              <div className="h-full bg-amber-400" style={{ width: `${Math.min(100, (campaign.credits / 10000) * 100)}%` }} />
+            <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+              <div
+                className={`h-full ${HUD_METRIC_COLORS.credits.bar}`}
+                style={{ width: `${Math.min(100, (campaign.credits / 10000) * 100)}%` }}
+              />
             </div>
           </div>
 
           {/* 2. Combustível */}
-          <div className="flex-1 min-w-[104px]" title="Combustível">
-            <div className="flex items-center justify-between gap-1.5 text-slate-300 leading-tight whitespace-nowrap">
-              <span className="font-medium">Combustível</span>
-              <span className="shrink-0 font-mono-tabular font-bold text-lg xl:text-xl text-cyan-300">
+          <div className="min-w-0" title="Combustível">
+            <div className="flex items-center justify-between gap-1 text-slate-300 leading-tight whitespace-nowrap">
+              <span className="text-[11px] sm:text-xs font-medium truncate">Combustível</span>
+              <span className={`shrink-0 font-mono-tabular font-bold text-xs sm:text-sm ${HUD_METRIC_COLORS.fuel.text}`}>
                 {Math.round(campaign.fuel)}/{shipStats.fuelCapacity}
               </span>
             </div>
-            <div className="h-3 bg-slate-800 rounded-full overflow-hidden mt-2">
+            <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
               <div
-                className="h-full bg-cyan-400"
+                className={`h-full ${HUD_METRIC_COLORS.fuel.bar}`}
                 style={{ width: `${Math.min(100, (campaign.fuel / Math.max(1, shipStats.fuelCapacity)) * 100)}%` }}
               />
             </div>
           </div>
 
           {/* 3. Casco */}
-          <div className="flex-1 min-w-[92px]" title="Integridade do casco">
-            <div className="flex items-center justify-between gap-1.5 text-slate-300 leading-tight whitespace-nowrap">
-              <span className="font-medium">Casco</span>
-              <span className="shrink-0 font-mono-tabular font-bold text-lg xl:text-xl text-emerald-300">
+          <div className="min-w-0" title="Integridade do casco">
+            <div className="flex items-center justify-between gap-1 text-slate-300 leading-tight whitespace-nowrap">
+              <span className="text-[11px] sm:text-xs font-medium truncate">Casco</span>
+              <span className={`shrink-0 font-mono-tabular font-bold text-xs sm:text-sm ${HUD_METRIC_COLORS.hull.text}`}>
                 {Math.round(activeShip.currentHull)}/{shipStats.maxHull}
               </span>
             </div>
-            <div className="h-3 bg-slate-800 rounded-full overflow-hidden mt-2">
+            <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
               <div
-                className="h-full bg-emerald-400"
+                className={`h-full ${HUD_METRIC_COLORS.hull.bar}`}
                 style={{ width: `${Math.min(100, (activeShip.currentHull / Math.max(1, shipStats.maxHull)) * 100)}%` }}
               />
             </div>
@@ -6962,30 +7225,16 @@ export default function App() {
           {(() => {
             const supPct = Math.max(0, Math.min(100, (campaign.supplies / 200) * 100));
             return (
-              <div className="flex-1 min-w-[98px]" title="Suprimentos da expedição">
-                <div className="flex items-center justify-between gap-1.5 text-slate-300 leading-tight whitespace-nowrap">
-                  <span className="font-medium">Suprimentos</span>
-                  <span
-                    className={`shrink-0 font-mono-tabular font-bold text-lg xl:text-xl ${
-                      campaign.supplies <= 0
-                        ? 'text-rose-400'
-                        : supPct < 50
-                        ? 'text-amber-300'
-                        : 'text-lime-300'
-                    }`}
-                  >
+              <div className="min-w-0" title="Suprimentos da expedição">
+                <div className="flex items-center justify-between gap-1 text-slate-300 leading-tight whitespace-nowrap">
+                  <span className="text-[11px] sm:text-xs font-medium truncate">Suprimentos</span>
+                  <span className={`shrink-0 font-mono-tabular font-bold text-xs sm:text-sm ${HUD_METRIC_COLORS.supplies.text}`}>
                     {Math.round(campaign.supplies)} ({Math.round(supPct)}%)
                   </span>
                 </div>
-                <div className="h-3 bg-slate-800 rounded-full overflow-hidden mt-2">
+                <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
                   <div
-                    className={`h-full ${
-                      campaign.supplies <= 0
-                        ? 'bg-rose-500'
-                        : supPct < 50
-                        ? 'bg-amber-400'
-                        : 'bg-lime-400'
-                    }`}
+                    className={`h-full ${HUD_METRIC_COLORS.supplies.bar}`}
                     style={{ width: `${supPct}%` }}
                   />
                 </div>
@@ -6998,18 +7247,17 @@ export default function App() {
             const maxHealth = 100 + Math.max(0, campaign.healthPotency ?? 0);
             const health = campaign.crewHealth ?? 100;
             const pct = Math.max(0, Math.min(100, (health / Math.max(1, maxHealth)) * 100));
-            const critical = health < 50;
             return (
-              <div className="flex-1 min-w-[92px]" title="Saúde da tripulação">
-                <div className="flex items-center justify-between gap-1.5 text-slate-300 leading-tight whitespace-nowrap">
-                  <span className="font-medium">Saúde</span>
-                  <span className={`shrink-0 font-mono-tabular font-bold text-lg xl:text-xl ${critical ? 'text-rose-400' : 'text-rose-200'}`}>
+              <div className="min-w-0" title="Saúde da tripulação">
+                <div className="flex items-center justify-between gap-1 text-slate-300 leading-tight whitespace-nowrap">
+                  <span className="text-[11px] sm:text-xs font-medium truncate">Saúde</span>
+                  <span className={`shrink-0 font-mono-tabular font-bold text-xs sm:text-sm ${HUD_METRIC_COLORS.crewHealth.text}`}>
                     {Math.round(health)}/{maxHealth}
                   </span>
                 </div>
-                <div className="h-3 bg-slate-800 rounded-full overflow-hidden mt-2">
+                <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
                   <div
-                    className={`h-full ${critical ? 'bg-rose-500' : 'bg-rose-300'}`}
+                    className={`h-full ${HUD_METRIC_COLORS.crewHealth.bar}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -7018,20 +7266,26 @@ export default function App() {
           })()}
 
           {/* 6. Compartimento */}
-          <div className="flex-1 min-w-[116px]" title="Compartimento de carga">
-            <div className="flex items-center justify-between gap-1.5 text-slate-300 leading-tight whitespace-nowrap">
-              <span className="font-medium">Compartimento</span>
-              <span className="shrink-0 font-mono-tabular font-bold text-lg xl:text-xl text-sky-300">
+          <div className="min-w-0" title="Compartimento de carga">
+            <div className="flex items-center justify-between gap-1 text-slate-300 leading-tight whitespace-nowrap">
+              <span className="text-[11px] sm:text-xs font-medium truncate">Compartimento</span>
+              <span className={`shrink-0 font-mono-tabular font-bold text-xs sm:text-sm ${HUD_METRIC_COLORS.cargo.text}`}>
                 {totalCargo}/{shipStats.cargoCapacity}
               </span>
             </div>
-            <div className="h-3 bg-slate-800 rounded-full overflow-hidden mt-2">
+            <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
               <div
-                className="h-full bg-sky-400"
+                className={`h-full ${HUD_METRIC_COLORS.cargo.bar}`}
                 style={{ width: `${Math.min(100, (totalCargo / Math.max(1, shipStats.cargoCapacity)) * 100)}%` }}
               />
             </div>
           </div>
+
+          {/* 7. Ciclo Galáctico (atual e avanço) */}
+          <TopCycleHudMetric
+            galacticCycle={campaign.galacticCycle}
+            fallbackElapsedSec={campaign.cycleElapsedSec}
+          />
         </div>
 
       </header>
@@ -7208,15 +7462,14 @@ export default function App() {
                         </div>
                         <div className="flex flex-col gap-1">
                           {currentSystem.phenomena.map((ph) => {
-                            const isSel = drawer.kind === 'phenomenon' && drawer.phenomenonId === ph.id;
+                            const isSel =
+                              focusedPhenomenonId === ph.id ||
+                              (drawer.kind === 'phenomenon' && drawer.phenomenonId === ph.id);
                             return (
                               <button
                                 key={ph.id}
                                 type="button"
-                                onClick={() => {
-                                  soundEngine.playClick();
-                                  setDrawer({ kind: 'phenomenon', phenomenonId: ph.id });
-                                }}
+                                onClick={() => handleSelectPhenomenon(ph.id)}
                                 className={`text-left px-2.5 py-1.5 rounded-lg border text-[18px] leading-snug flex items-center justify-between gap-1.5 cursor-pointer transition-colors ${
                                   isSel
                                     ? 'bg-slate-800/95 border-amber-400 text-white'
@@ -7275,10 +7528,17 @@ export default function App() {
                       {currentSystem.name}
                     </div>
                     <div
-                      className="text-sm font-semibold leading-snug"
+                      className="text-sm font-semibold leading-snug flex items-center gap-2 min-w-0"
                       style={{ color: systemOwnership.displayColor }}
                     >
-                      {systemOwner ? systemOwner.name : 'Espaço Selvagem'}
+                      {systemOwner && (
+                        <FactionFlag
+                          factionId={systemOwner.id}
+                          color={systemOwnership.displayColor}
+                          size={26}
+                        />
+                      )}
+                      <span className="truncate">{systemOwner ? systemOwner.name : 'Espaço Selvagem'}</span>
                     </div>
                     {systemOwnership.dominatedByLabel && (
                       <div
@@ -7433,8 +7693,8 @@ export default function App() {
               <div
                 className={`pointer-events-auto rounded-2xl border-2 px-5 py-4 shadow-[0_18px_50px_rgba(0,0,0,0.88)] ${
                   cycleTransitionBanner.phase === 'loading'
-                    ? 'border-amber-400/90 bg-[#071122]/96'
-                    : 'border-cyan-400/90 bg-[#071326]/96'
+                    ? 'border-violet-400/90 bg-[#0d1226]/96'
+                    : 'border-violet-300/90 bg-[#0d142a]/96'
                 }`}
               >
                 <div className="flex items-center justify-between gap-3">
@@ -7442,8 +7702,8 @@ export default function App() {
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 ${
                         cycleTransitionBanner.phase === 'loading'
-                          ? 'bg-amber-500/15 border-amber-400/50 text-amber-300'
-                          : 'bg-cyan-500/15 border-cyan-400/50 text-cyan-300'
+                          ? 'bg-violet-500/20 border-violet-400/60 text-violet-300'
+                          : 'bg-violet-500/25 border-violet-300/60 text-violet-200'
                       }`}
                     >
                       <RefreshCw
@@ -7453,7 +7713,7 @@ export default function App() {
                       />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[11px] uppercase tracking-[0.16em] font-bold text-amber-300">
+                      <div className="text-[11px] uppercase tracking-[0.16em] font-bold text-violet-300">
                         {cycleTransitionBanner.phase === 'loading'
                           ? 'Transição de Ciclo Galáctico'
                           : `Ciclo Galáctico #${cycleTransitionBanner.cycle}`}
@@ -7466,7 +7726,7 @@ export default function App() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono-tabular text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-cyan-200">
+                    <span className="font-mono-tabular text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-violet-200">
                       {Math.round(cycleTransitionBanner.progressPct)}%
                     </span>
                     <button
@@ -7482,11 +7742,7 @@ export default function App() {
 
                 <div className="mt-3 h-3 w-full rounded-full bg-slate-900 border border-slate-700/90 overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${
-                      cycleTransitionBanner.phase === 'loading'
-                        ? 'bg-gradient-to-r from-amber-500 via-yellow-400 to-cyan-400'
-                        : 'bg-gradient-to-r from-emerald-400 to-cyan-400'
-                    }`}
+                    className={`h-full rounded-full ${HUD_METRIC_COLORS.cycle.bar}`}
                     style={{ width: `${cycleTransitionBanner.progressPct}%` }}
                   />
                 </div>
@@ -7532,7 +7788,7 @@ export default function App() {
 
           {/* CENTERED MENU DRAWER (Nave, Planetas, Fenômenos, Codex, Missões, Guerra, Combate, Consumíveis) */}
           {rightPanelOpen && (
-            <div className="game-drawer w-full pointer-events-auto h-full shrink-0 shadow-2xl transition-all duration-200 sm:rounded-2xl sm:border sm:border-slate-700/80 overflow-hidden bg-[#060a14]">
+            <div className="game-drawer w-full pointer-events-auto h-full shrink-0 shadow-2xl transition-all duration-200 sm:rounded-2xl sm:border sm:border-slate-500/70 overflow-hidden bg-[#152036]">
               <ErrorBoundary
                 fallbackTitle="Erro ao carregar painel"
                 onReset={() => setDrawer({ kind: 'none' })}
@@ -7549,6 +7805,7 @@ export default function App() {
                   onClose={() => {
                     setDrawer({ kind: 'none' });
                     setFocusedPlanetId(null);
+                    setFocusedPhenomenonId(null);
                   }}
                   onTabChange={handlePlanetTabChange}
                   onTriggerLanding={triggerLandingPulse}
@@ -7578,6 +7835,8 @@ export default function App() {
                       if (!prev || (prev.clearedHazards ?? []).includes(hazardId)) return prev;
                       return { ...prev, clearedHazards: [...(prev.clearedHazards ?? []), hazardId] };
                     });
+                    if (focusedPhenomenonId === hazardId) setFocusedPhenomenonId(null);
+                    if (atPhenomenonId === hazardId) setAtPhenomenonId(null);
                     setDrawer({ kind: 'none' });
                     notify('O cometa se parte. O que resta dele não chega a mundo nenhum.');
                   }}
@@ -7613,7 +7872,8 @@ export default function App() {
                       triggerKey === 'DESCANSANDO_NO_ACAMPAMENTO';
                     if (isSurfaceOp) {
                       const prevOv = campaign.planetOverrides[targetPlanet.id] ?? {};
-                      const waitSec = Math.ceil((prevOv.lastSurfaceOpAt ?? -9999) + 60 - campaign.gameTimeSeconds);
+                      const liveGt = Math.max(campaign.gameTimeSeconds, liveSimTimeRef.current.gameTimeSeconds);
+                      const waitSec = Math.ceil((prevOv.lastSurfaceOpAt ?? -9999) + 60 - liveGt);
                       if (waitSec > 0) {
                         notify(`Aguarde ${waitSec}s para realizar outra operação de superfície em ${targetPlanet.name}.`);
                         return;
@@ -7622,8 +7882,10 @@ export default function App() {
                         if (!prev) return prev;
                         const maxH = 100 + Math.max(0, prev.healthPotency ?? 0);
                         const ov = prev.planetOverrides[targetPlanet.id] ?? {};
+                        const gt = Math.max(prev.gameTimeSeconds, liveSimTimeRef.current.gameTimeSeconds);
                         return {
                           ...prev,
+                          gameTimeSeconds: gt,
                           ...(triggerKey === 'DESCANSANDO_NO_ACAMPAMENTO'
                             ? { crewHealth: Math.min(maxH, (prev.crewHealth ?? 100) + 6) }
                             : {}),
@@ -7631,7 +7893,7 @@ export default function App() {
                             ...prev.planetOverrides,
                             [targetPlanet.id]: {
                               ...ov,
-                              lastSurfaceOpAt: prev.gameTimeSeconds,
+                              lastSurfaceOpAt: gt,
                             },
                           },
                         };
@@ -7659,7 +7921,8 @@ export default function App() {
                         return;
                       }
                       const prevOv = campaign.planetOverrides[targetPlanet.id] ?? {};
-                      const waitSec = Math.ceil((prevOv.lastNpcTalkAt ?? -9999) + 60 - campaign.gameTimeSeconds);
+                      const liveGt = Math.max(campaign.gameTimeSeconds, liveSimTimeRef.current.gameTimeSeconds);
+                      const waitSec = Math.ceil((prevOv.lastNpcTalkAt ?? -9999) + 60 - liveGt);
                       if (waitSec > 0) {
                         notify(`Aguarde ${waitSec}s para conversar novamente com os habitantes de ${targetPlanet.name}.`);
                         return;
@@ -7667,13 +7930,15 @@ export default function App() {
                       setCampaign((prev) => {
                         if (!prev) return prev;
                         const ov = prev.planetOverrides[targetPlanet.id] ?? {};
+                        const gt = Math.max(prev.gameTimeSeconds, liveSimTimeRef.current.gameTimeSeconds);
                         return {
                           ...prev,
+                          gameTimeSeconds: gt,
                           planetOverrides: {
                             ...prev.planetOverrides,
                             [targetPlanet.id]: {
                               ...ov,
-                              lastNpcTalkAt: prev.gameTimeSeconds,
+                              lastNpcTalkAt: gt,
                             },
                           },
                         };
@@ -7805,12 +8070,18 @@ export default function App() {
                     soundEngine.playClick();
                     setCampaign((prev) => {
                       if (!prev) return prev;
+                      const baseGt = Math.max(prev.gameTimeSeconds, liveSimTimeRef.current.gameTimeSeconds);
                       const res = advanceGalacticCycleWithCommand({
                         ...prev,
-                        gameTimeSeconds: prev.gameTimeSeconds + GALACTIC_CYCLE_DURATION_SEC,
+                        gameTimeSeconds: baseGt + GALACTIC_CYCLE_DURATION_SEC,
                       });
                       pendingCycleAnnouncementRef.current =
                         res.announcements.length > 0 ? res.announcements[0] : null;
+                      liveSimTimeRef.current.cycleElapsedSec = 0;
+                      liveSimTimeRef.current.pendingSupplyDrain = 0;
+                      liveSimTimeRef.current.pendingCrewHealthDelta = 0;
+                      liveSimTimeRef.current.gameTimeSeconds = res.nextCampaign.gameTimeSeconds;
+                      setLiveCycleClock(res.nextCampaign.galacticCycle, 0, true);
                       return res.nextCampaign;
                     });
                   }}
@@ -8006,8 +8277,38 @@ export default function App() {
           )}
         </div>
 
-        {/* RIGHT ACTION BUTTON STACK (Combate, Defesa, Nave, Guerra, Codex, Mapa Galáctico) */}
-        <div className="pointer-events-auto max-sm:absolute max-sm:right-3 max-sm:top-3 sm:relative z-30 shrink-0 flex w-[196px] sm:w-[244px] flex-col gap-2">
+        {/* RIGHT COLLAPSIBLE ACTION BUTTON MENU */}
+        <div
+          className={`max-sm:absolute max-sm:right-3 max-sm:top-3 sm:relative z-30 h-full min-h-0 shrink-0 pointer-events-none transition-[width] duration-300 ease-out ${
+            rightHudCollapsed ? 'w-10' : 'w-[196px] sm:w-[244px]'
+          }`}
+        >
+          {/* Arrow Toggle Button: stays pinned at top-right when right menu slides off */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playClick();
+              setRightHudCollapsed((v) => !v);
+            }}
+            className="pointer-events-auto absolute right-0 top-0 z-30 w-10 h-10 rounded-lg bg-[#070b15]/92 hover:border-cyan-400/80 border border-slate-700/90 text-cyan-300 flex items-center justify-center cursor-pointer shadow-lg backdrop-blur-sm transition-colors"
+            title={rightHudCollapsed ? 'Expandir menu direito' : 'Recolher menu direito'}
+            aria-label={rightHudCollapsed ? 'Expandir menu direito' : 'Recolher menu direito'}
+          >
+            {rightHudCollapsed ? (
+              <ChevronLeft className="w-5 h-5" />
+            ) : (
+              <ChevronRight className="w-5 h-5" />
+            )}
+          </button>
+
+          {/* Right Menu Body: slides right out of view when collapsed */}
+          <div
+            className={`w-[196px] sm:w-[244px] pt-12 flex flex-col gap-2 transition-all duration-300 ease-out ${
+              rightHudCollapsed
+                ? 'translate-x-[calc(100%+24px)] opacity-0 pointer-events-none'
+                : 'translate-x-0 opacity-100 pointer-events-auto'
+            }`}
+          >
           {activeEnemies.length > 0 && (
             <>
               <button
@@ -8088,7 +8389,7 @@ export default function App() {
           >
             <Swords className="w-5 h-5 text-rose-400 shrink-0" />
             <span className="truncate">Guerra ({campaign.galacticWars.length})</span>
-            <span className="ml-auto font-mono-tabular text-xs font-semibold text-cyan-300 shrink-0">
+            <span className={`ml-auto font-mono-tabular text-xs font-semibold shrink-0 ${HUD_METRIC_COLORS.cycle.text}`}>
               Ciclo {campaign.galacticCycle}
             </span>
           </button>
@@ -8146,6 +8447,7 @@ export default function App() {
               {Object.values(campaign.consumables ?? {}).reduce((sum, q) => sum + (q > 0 ? q : 0), 0)}
             </span>
           </button>
+          </div>
         </div>
       </div>
       </>

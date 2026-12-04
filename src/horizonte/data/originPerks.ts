@@ -9,94 +9,22 @@ import type {
 import { FACTIONS, LIFE_FORMS_BY_ID, SPECIES_BY_ID } from './lifeforms';
 import {
   CONSUMABLES_BY_ID,
-  EXTRACTORS_BY_ID,
   HULLS_BY_ID,
-  JUMP_DRIVES_BY_ID,
-  SHIELDS_BY_ID,
-  SUIT_GEAR_BY_ID,
-  UTILITY_BY_ID,
-  WEAPONS_BY_ID,
 } from './items';
+import { getCanonicalItemMeta } from '../utils/formatting';
 
 function getItemCardMeta(
-  category: 'weapon' | 'shield' | 'jumpDrive' | 'extractor' | 'utility' | 'suit',
+  category: 'weapon' | 'shield' | 'jumpDrive' | 'extractor' | 'utility' | 'suit' | 'consumable' | 'blueprint',
   itemId: string
 ): { name: string; itemType: string; description: string; effect: string } {
-  if (category === 'suit') {
-    const g = SUIT_GEAR_BY_ID[itemId];
-    if (!g) return { name: itemId, itemType: 'Traje de Proteção · Instalado na Tripulação', description: 'Traje isolante para ambientes extremos.', effect: 'Reduz danos em mundos hostis' };
-    const hazardLabel =
-      g.hazardType === 'sombrio' ? 'mundos sombrios e fantasmagóricos' :
-      g.hazardType === 'radiacao' ? 'mundos altamente radioativos' :
-      g.hazardType === 'calor' ? 'mundos vulcânicos e de calor extremo' :
-      g.hazardType === 'frio' ? 'mundos glaciais e de frio congelante' :
-      g.hazardType === 'toxicidade' ? 'mundos tóxicos e corrosivos' :
-      g.hazardType === 'pressao' ? 'mundos de gravidade e pressão esmagadora' :
-      g.hazardType === 'fauna' ? 'mundos com fauna predadora agressiva' :
-      g.hazardType === 'guarnicao_local' ? 'patrulhas e guarnições locais' :
-      g.hazardType === 'guarnicao_militar' ? 'tropas de guarnições militares' : 'ambientes hostis';
-
-    const red = g.hazardReductionPct ? `Reduz ${Math.round(g.hazardReductionPct * 100)}% de dano em ${hazardLabel}` : g.description;
-    return {
-      name: g.name,
-      itemType: 'Traje de Proteção · Instalado na Tripulação',
-      description: g.description,
-      effect: red,
-    };
-  }
-  if (category === 'utility') {
-    const u = UTILITY_BY_ID[itemId];
-    if (!u) return { name: itemId, itemType: 'Módulo de Utilidade · Instalado na Nave', description: 'Módulo utilitário.', effect: '+25% eficiência operacional' };
-    return {
-      name: u.name,
-      itemType: 'Módulo de Utilidade · Instalado na Nave',
-      description: u.description,
-      effect: `Módulo de ${u.kind} · +${Math.round(u.bonusValue * 100)}% de eficácia sistêmica`,
-    };
-  }
-  if (category === 'extractor') {
-    const e = EXTRACTORS_BY_ID[itemId];
-    if (!e) return { name: itemId, itemType: 'Módulo Extrator · Instalado na Nave', description: 'Extrator de recursos.', effect: '+30% taxa de extração' };
-    return {
-      name: e.name,
-      itemType: 'Módulo Extrator · Instalado na Nave',
-      description: e.description,
-      effect: `Taxa de extração de ${e.ratePerSec}x · Rendimento otimizado`,
-    };
-  }
-  if (category === 'shield') {
-    const s = SHIELDS_BY_ID[itemId];
-    if (!s) return { name: itemId, itemType: 'Módulo de Escudo · Instalado na Nave', description: 'Escudo energético defensivo.', effect: 'Capacidade de absorção de dano' };
-    const reflect = s.reflectDamageRatio ? ` · Reflete ${Math.round(s.reflectDamageRatio * 100)}% de dano` : '';
-    return {
-      name: s.name,
-      itemType: 'Módulo de Escudo · Instalado na Nave',
-      description: s.description ?? 'Escudo energético para proteção do casco contra impactos e disparos.',
-      effect: `Capacidade +${s.capacity} · Recarga ${s.rechargePerSec}/s${reflect}`,
-    };
-  }
-  if (category === 'weapon') {
-    const w = WEAPONS_BY_ID[itemId];
-    if (!w) return { name: itemId, itemType: 'Armamento · Instalado na Nave', description: 'Arma de ataque estelar.', effect: 'Dano tático' };
-    const bombard = w.canBombard ? ' · Permite Bombardeio' : '';
-    return {
-      name: w.name,
-      itemType: 'Módulo de Armamento · Instalado na Nave',
-      description: w.description ?? 'Sistema de armamento de ataque para combates espaciais e defesa tática.',
-      effect: `${w.dps} DPS (${w.damageType}) · Alcance ${w.range} · Nível ${w.attackLevel}${bombard}`,
-    };
-  }
-  if (category === 'jumpDrive') {
-    const j = JUMP_DRIVES_BY_ID[itemId];
-    if (!j) return { name: itemId, itemType: 'Propulsão FTL · Instalado na Nave', description: 'Motor para saltos interestelares.', effect: 'Alcance de salto' };
-    return {
-      name: j.name,
-      itemType: 'Propulsão FTL · Instalado na Nave',
-      description: j.description ?? 'Motor hiperespacial para transição entre sistemas estelares.',
-      effect: `Alcance ${j.jumpRangeLy} a.l. por salto`,
-    };
-  }
-  return { name: itemId, itemType: 'Equipamento · Instalado na Nave', description: 'Equipamento tecnológico avançado.', effect: 'Bônus operacional' };
+  const meta = getCanonicalItemMeta(category, itemId);
+  const installSuffix = category === 'suit' ? 'Instalado na Tripulação' : 'Instalado na Nave';
+  return {
+    name: meta.name,
+    itemType: `${meta.categoryLabel} · ${installSuffix}`,
+    description: meta.shortDescription,
+    effect: meta.mechanicalEffect ?? meta.shortDescription,
+  };
 }
 
 function makeSuitOriginChoice(
@@ -599,13 +527,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'weapon',
     techId: 'laser_helio_solariano',
     techLabel: 'Emissor Solar de Solis',
-    techHint: 'Arma Nv 2 Exclusiva (20 DPS Laser, Alc. 22)',
+    techHint: 'Arma Exclusiva Solariana',
     stage1BonusTitle: 'Carta de Rotas Mercantis Solis',
     stage1BonusHint: '+15% Margem Comercial',
     stage1BonusMod: { tradePriceBonus: 0.15 },
     stage1SecondaryMod: { tradePriceBonus: 0.06 },
     stage3SecLabel: 'Navegador de Longo Alcance Solis',
-    stage3SecHint: 'Propulsor de Salto Setorial Mk.II (24 a.l.) · -12% Consumo de Combustível',
+    stage3SecHint: 'Propulsor de Salto Setorial Mk.II · -12% Consumo de Combustível',
     stage3SecEquip: { category: 'jumpDrive', itemId: 'motor_setorial_mk2' },
     stage3SecMod: { fuelCostMult: 0.88 },
   },
@@ -616,13 +544,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'weapon',
     techId: 'canhao_cerco_valdris',
     techLabel: 'Canhão de Brecha Valdris',
-    techHint: 'Arma Nv 2 Exclusiva (23 DPS Cinética, Alc. 20)',
+    techHint: 'Arma Exclusiva Valdris',
     stage1BonusTitle: 'Doutrina Marcial das Fronteiras',
     stage1BonusHint: '+20% Dano das Armas (DPS)',
     stage1BonusMod: { combatDpsMult: 1.2 },
     stage1SecondaryMod: { combatDpsMult: 1.08 },
     stage3SecLabel: 'Projeto Tático: Corveta de Patrulha',
-    stage3SecHint: 'Projeto desbloqueado: Corveta de Patrulha · +25 Casco fixo',
+    stage3SecHint: 'Projeto: Corveta de Patrulha · +25 Casco fixo',
     stage3BlueprintId: 'bp_corveta_patrulha',
     stage3SecMod: { hullFlatBonus: 25 },
   },
@@ -633,13 +561,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'weapon',
     techId: 'lanca_penumbra_nyx',
     techLabel: 'Lança Sombria de Nyx',
-    techHint: 'Arma Nv 2 Exclusiva (21 DPS Plasma, Alc. 23)',
+    techHint: 'Arma Exclusiva Nyxiana',
     stage1BonusTitle: 'Protocolo de Vigilância Oculta',
     stage1BonusHint: '+25% Furtividade',
     stage1BonusMod: { cloakBonus: 0.25 },
     stage1SecondaryMod: { cloakBonus: 0.1 },
     stage3SecLabel: 'Módulo de Furtividade & Scanner Nyx',
-    stage3SecHint: 'Módulo de Camuflagem Tática (-45% risco) · +14 Exploração em Solo',
+    stage3SecHint: 'Módulo de Camuflagem Tática · +14 Exploração em Solo',
     stage3SecEquip: { category: 'utility', itemId: 'camuflagem_tatica' },
     stage3SecMod: { explorerBonus: 14 },
   },
@@ -650,13 +578,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'shield',
     techId: 'veu_eter_luminar',
     techLabel: 'Véu Harmônico Luminar',
-    techHint: 'Escudo Exclusivo (+75 Cap., 7.2/s recarga)',
+    techHint: 'Escudo Exclusivo Luminar',
     stage1BonusTitle: 'Sinfonia Fotônica Orbital',
     stage1BonusHint: '+35% Recarga de Escudos',
     stage1BonusMod: { shieldRegenMult: 1.35 },
     stage1SecondaryMod: { shieldCapMult: 1.15 },
     stage3SecLabel: 'Coletor Atmosférico de Éter',
-    stage3SecHint: 'Extrator: Aspirador Gasoso Nv 3 · +20% Velocidade de Extração',
+    stage3SecHint: 'Aspirador Gasoso de Alta Pressão · +20% Velocidade de Extração',
     stage3SecEquip: { category: 'extractor', itemId: 'coletor_atmosferico_mk2' },
     stage3SecMod: { minerRateMult: 1.2 },
   },
@@ -667,7 +595,7 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'weapon',
     techId: 'arco_pulsar_radiante',
     techLabel: 'Arco Gama de Pulsar',
-    techHint: 'Arma Nv 2 Exclusiva (24 DPS Laser, Alc. 22)',
+    techHint: 'Arma Exclusiva Pulsari',
     stage1BonusTitle: 'Fúria Eletromagnética Estelar',
     stage1BonusHint: '+20% Dano das Armas (DPS)',
     stage1BonusMod: { combatDpsMult: 1.2 },
@@ -684,13 +612,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'shield',
     techId: 'barreira_umbral_fotonica',
     techLabel: 'Manto Refrator Umbral',
-    techHint: 'Escudo Exclusivo (+70 Cap., Reflete 14% do dano)',
+    techHint: 'Escudo Exclusivo Umbral',
     stage1BonusTitle: 'Cartografia de Fendas & Nebulosas',
     stage1BonusHint: '+25% Furtividade',
     stage1BonusMod: { cloakBonus: 0.25 },
     stage1SecondaryMod: { cloakBonus: 0.1 },
     stage3SecLabel: 'Propulsor de Fenda & Scanner Profundo',
-    stage3SecHint: 'Scanner Longo Alcance · +22% Velocidade de Extração',
+    stage3SecHint: 'Scanner de Longo Alcance · +22% Velocidade de Extração',
     stage3SecEquip: { category: 'utility', itemId: 'scanner_longo_alcance' },
     stage3SecMod: { minerRateMult: 1.22 },
   },
@@ -701,13 +629,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'extractor',
     techId: 'broca_pesada_silicoide',
     techLabel: 'Perfuratriz de Forja Ferronita',
-    techHint: 'Extrator Nv 3 (2.4/s Mineral)',
+    techHint: 'Extrator de Nave Raro',
     stage1BonusTitle: 'Maestria Metalúrgica dos Fundidores',
     stage1BonusHint: '+30% Velocidade de Extração',
     stage1BonusMod: { minerRateMult: 1.3 },
     stage1SecondaryMod: { minerRateMult: 1.12 },
     stage3SecLabel: 'Projeto: Cargueiro Interestelar',
-    stage3SecHint: 'Projeto Cargueiro Interestelar · Contêiner Gravitacional (+90 Compartimento)',
+    stage3SecHint: 'Projeto Cargueiro Interestelar · Contêiner Gravitacional Mercantil',
     stage3BlueprintId: 'bp_cargueiro_mercantil',
     stage3SecEquip: { category: 'utility', itemId: 'rebocador_mercantil_mk2' },
   },
@@ -718,13 +646,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'shield',
     techId: 'couraca_forja_titanio',
     techLabel: 'Escudo de Forja Titânio',
-    techHint: 'Escudo Exclusivo (+95 Cap., 68% anti-cinética)',
+    techHint: 'Escudo Exclusivo Titânio',
     stage1BonusTitle: 'Blindagem Suprema Metalocto',
     stage1BonusHint: '+120 Pontos de Casco Máximo',
     stage1BonusMod: { hullFlatBonus: 120 },
     stage1SecondaryMod: { hullFlatBonus: 20 },
     stage3SecLabel: 'Artilharia Pesada & Morteiro Orbital',
-    stage3SecHint: 'Arma: Morteiro de Bombardeio Orbital (24 DPS) · +20 Casco',
+    stage3SecHint: 'Morteiro de Bombardeio Orbital · +20 Casco',
     stage3SecEquip: { category: 'weapon', itemId: 'morteiro_bombardeio_orbital' },
     stage3SecMod: { hullFlatBonus: 20 },
   },
@@ -735,13 +663,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'shield',
     techId: 'espelho_cromalita',
     techLabel: 'Égide Espelhada Cromálita',
-    techHint: 'Escudo Exclusivo (+85 Cap., Reflete 22% do dano)',
+    techHint: 'Escudo Exclusivo Cromálita',
     stage1BonusTitle: 'Matriz de Refração Perfeita',
     stage1BonusHint: '+30% Capacidade de Escudos',
     stage1BonusMod: { shieldCapMult: 1.3 },
     stage1SecondaryMod: { shieldCapMult: 1.15 },
-    stage3SecLabel: 'Laser de Pulso Prismático Nv 3',
-    stage3SecHint: 'Arma Nv 3: Laser de Pulso Prismático (33 DPS, Alc. 22)',
+    stage3SecLabel: 'Laser de Pulso Prismático',
+    stage3SecHint: 'Laser de Pulso Prismático',
     stage3SecEquip: { category: 'weapon', itemId: 'laser_pulso_prismático' },
   },
   sylvaris: {
@@ -751,13 +679,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'shield',
     techId: 'casulo_vivo_sylvaris',
     techLabel: 'Casulo Simbiótico Sylvaris',
-    techHint: 'Escudo Exclusivo (+80 Cap., recarga 8.8/s)',
+    techHint: 'Escudo Exclusivo Sylvaris',
     stage1BonusTitle: 'Pacto dos Ecossistemas Vivos',
     stage1BonusHint: '+1.5/s Regeneração de Casco (fora de combate)',
     stage1BonusMod: { hullRegenPerSec: 1.5 },
     stage1SecondaryMod: { hullRegenPerSec: 0.6 },
     stage3SecLabel: 'Extrator Simbiótico & Escâner de Fauna',
-    stage3SecHint: 'Extrator Biológico Nv 3 (1.6/s) · +18 Exploração em Solo',
+    stage3SecHint: 'Extrator Simbiótico Avançado · +18 Exploração em Solo',
     stage3SecEquip: { category: 'extractor', itemId: 'coletor_biologico_mk2' },
     stage3SecMod: { explorerBonus: 18 },
   },
@@ -768,13 +696,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'weapon',
     techId: 'lanca_espora_vex',
     techLabel: 'Lança Esporal de Vex',
-    techHint: 'Arma Nv 2 Exclusiva (22 DPS Plasma Corrosivo)',
+    techHint: 'Arma Exclusiva de Vex',
     stage1BonusTitle: 'Frenesi Esporal de Fronteira',
     stage1BonusHint: '+20% Dano das Armas (DPS)',
     stage1BonusMod: { combatDpsMult: 1.2 },
     stage1SecondaryMod: { combatDpsMult: 1.08 },
     stage3SecLabel: 'Casulo Bio-Adaptativo & Toxinas',
-    stage3SecHint: 'Filtro Antitóxico · +28 Casco fixo',
+    stage3SecHint: 'Respirador & Filtro Antitóxico · +28 Casco fixo',
     stage3SecEquip: { category: 'suit', itemId: 'prot_toxicidade' },
     stage3SecMod: { hullFlatBonus: 28 },
   },
@@ -785,7 +713,7 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'suit',
     techId: 'drone_superficie',
     techLabel: 'Drone Autônomo do Mosteiro',
-    techHint: 'Drone Nv 4 de Superfície (+22 Exploração em Solo)',
+    techHint: 'Drone de Reconhecimento',
     stage1BonusTitle: 'Contemplação & Sabedoria Botânica',
     stage1BonusHint: '+32 Exploração em Solo',
     stage1BonusMod: { explorerBonus: 32 },
@@ -802,13 +730,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'extractor',
     techId: 'escavador_arqueologico_mk1',
     techLabel: 'Escavador de Precisão Basalto',
-    techHint: 'Extrator Nv 3 Arqueológico (2.6/s)',
+    techHint: 'Extrator Arqueológico',
     stage1BonusTitle: 'Solidez Geológica Milenar',
     stage1BonusHint: '+30% Velocidade de Extração',
     stage1BonusMod: { minerRateMult: 1.3 },
     stage1SecondaryMod: { minerRateMult: 1.15 },
     stage3SecLabel: 'Placas de Basalto Reforçado',
-    stage3SecHint: 'Escudo Nv 3: Placas de Basalto (+115 Cap., 62% anti-míssil)',
+    stage3SecHint: 'Placas de Basalto Reforçado',
     stage3SecEquip: { category: 'shield', itemId: 'placas_basalto_reforcado' },
   },
   drakolitos: {
@@ -818,13 +746,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'weapon',
     techId: 'bateria_magma_drakolito',
     techLabel: 'Morteiro Magmático Drakólito',
-    techHint: 'Arma Nv 2 Exclusiva (25 DPS Míssil, Alc. 22)',
+    techHint: 'Arma Exclusiva Drakólito',
     stage1BonusTitle: 'Fúria Tectônica de Cratera',
     stage1BonusHint: '+20% Dano das Armas (DPS)',
     stage1BonusMod: { combatDpsMult: 1.2 },
     stage1SecondaryMod: { combatDpsMult: 1.1 },
     stage3SecLabel: 'Revestimento Térmico de Magma',
-    stage3SecHint: 'Traje: Proteção Térmica · +10% Dano das Armas (DPS)',
+    stage3SecHint: 'Revestimento Térmico Silicoide · +10% Dano das Armas (DPS)',
     stage3SecEquip: { category: 'suit', itemId: 'prot_calor' },
     stage3SecMod: { combatDpsMult: 1.1 },
   },
@@ -835,13 +763,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'weapon',
     techId: 'prisma_fotonico_thul',
     techLabel: 'Lente Prismática de Thul',
-    techHint: 'Arma Nv 2 Exclusiva (22 DPS Laser, Alc. 25)',
+    techHint: 'Arma Exclusiva de Thul',
     stage1BonusTitle: 'Memória Cristalina dos Arquivos',
     stage1BonusHint: '+30% Capacidade de Escudos',
     stage1BonusMod: { shieldCapMult: 1.3 },
     stage1SecondaryMod: { shieldRegenMult: 1.2 },
     stage3SecLabel: 'Escavador Arqueológico & Refrator',
-    stage3SecHint: 'Escudo Refrator Prisma (+65 Cap., Reflete 12%)',
+    stage3SecHint: 'Escudo Refrator Prisma',
     stage3SecEquip: { category: 'shield', itemId: 'escudo_refrator_prisma' },
   },
   vespideos_mel: {
@@ -851,13 +779,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'utility',
     techId: 'rebocador_mercantil_mk2',
     techLabel: 'Contêiner de Enxame Vespídeo',
-    techHint: 'Módulo Nv 3 (+90 Compartimento de Carga)',
+    techHint: 'Contêiner Gravitacional Mercantil',
     stage1BonusTitle: 'Logística Cooperativa da Colmeia',
     stage1BonusHint: '+80 Compartimento de Carga Permanente',
     stage1BonusMod: { cargoFlatBonus: 80 },
     stage1SecondaryMod: { tradePriceBonus: 0.06 },
     stage3SecLabel: 'Tanque Criogênico & Autonomia',
-    stage3SecHint: 'Tanque Auxiliar (+100 Combustível máx.) · -20% Consumo de Combustível',
+    stage3SecHint: 'Tanque Criogênico Auxiliar · -20% Consumo de Combustível',
     stage3SecEquip: { category: 'utility', itemId: 'tanque_auxiliar' },
     stage3SecMod: { fuelCostMult: 0.8 },
   },
@@ -868,13 +796,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'weapon',
     techId: 'enxame_agulha_krikkari',
     techLabel: 'Bateria Enxame Krikkari',
-    techHint: 'Arma Nv 2 Exclusiva (24 DPS Míssil, Alc. 24)',
+    techHint: 'Arma Exclusiva Krikkari',
     stage1BonusTitle: 'Tática de Raide Rápido',
     stage1BonusHint: '+20% Dano das Armas (DPS)',
     stage1BonusMod: { combatDpsMult: 1.2 },
     stage1SecondaryMod: { combatDpsMult: 1.1 },
     stage3SecLabel: 'Propulsor de Raide Setorial',
-    stage3SecHint: 'Propulsor de Salto Setorial Mk.II (24 a.l.) · +15% Furtividade',
+    stage3SecHint: 'Propulsor de Salto Setorial Mk.II · +15% Furtividade',
     stage3SecEquip: { category: 'jumpDrive', itemId: 'motor_setorial_mk2' },
     stage3SecMod: { cloakBonus: 0.15 },
   },
@@ -885,7 +813,7 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'weapon',
     techId: 'lanca_toxina_mantis',
     techLabel: 'Dardo Sombrio Mantis',
-    techHint: 'Arma Nv 2 Exclusiva (23 DPS Plasma, Alc. 23)',
+    techHint: 'Arma Exclusiva Mantis',
     stage1BonusTitle: 'Emboscada Letal nas Sombras',
     stage1BonusHint: '+25% Furtividade',
     stage1BonusMod: { cloakBonus: 0.25 },
@@ -902,13 +830,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'extractor',
     techId: 'bomba_criogenica_mk2',
     techLabel: 'Bomba Hidrodinâmica Vaelor',
-    techHint: 'Extrator Nv 3 Líquidos (2.0/s)',
+    techHint: 'Extrator de Líquidos',
     stage1BonusTitle: 'Talassocracia das Rotas Líquidas',
     stage1BonusHint: '+15% Margem Comercial',
     stage1BonusMod: { tradePriceBonus: 0.15 },
     stage1SecondaryMod: { tradePriceBonus: 0.06 },
     stage3SecLabel: 'Manto Dissipador & Pactos Marinhos',
-    stage3SecHint: 'Escudo Nv 3: Manto Criogênico (+105 Cap., 7.5/s recarga)',
+    stage3SecHint: 'Manto Criogênico Dissipador',
     stage3SecEquip: { category: 'shield', itemId: 'manto_criogenico_dissipador' },
   },
   nautilideos_mael: {
@@ -918,13 +846,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'weapon',
     techId: 'torpedo_abissal_mael',
     techLabel: 'Torpedo Abissal de Mael',
-    techHint: 'Arma Nv 2 Exclusiva (24 DPS Míssil, Alc. 24)',
+    techHint: 'Arma Exclusiva de Mael',
     stage1BonusTitle: 'Corsários das Fossas Geladas',
     stage1BonusHint: '+20% Dano das Armas (DPS)',
     stage1BonusMod: { combatDpsMult: 1.2 },
     stage1SecondaryMod: { combatDpsMult: 1.08 },
     stage3SecLabel: 'Exoesqueleto Abissal de Pressão',
-    stage3SecHint: 'Traje: Exoesqueleto Alta Pressão · +20% Capacidade de Escudos',
+    stage3SecHint: 'Exoesqueleto de Alta Pressão · +20% Capacidade de Escudos',
     stage3SecEquip: { category: 'suit', itemId: 'prot_pressao' },
     stage3SecMod: { shieldCapMult: 1.2 },
   },
@@ -935,13 +863,13 @@ const SPECIES_PACKS: Record<string, SpeciesPackSpec> = {
     techCategory: 'shield',
     techId: 'barreira_glacial_abissal',
     techLabel: 'Campo Criogênico de Glácio',
-    techHint: 'Escudo Exclusivo (+82 Cap., recarga 6.8/s)',
+    techHint: 'Escudo Exclusivo de Glácio',
     stage1BonusTitle: 'Clausura Criogênica Primordial',
     stage1BonusHint: '+30% Capacidade de Escudos',
     stage1BonusMod: { shieldCapMult: 1.3 },
     stage1SecondaryMod: { shieldRegenMult: 1.2 },
     stage3SecLabel: 'Sonda Abissal & Isolamento Glacial',
-    stage3SecHint: 'Traje: Isolamento Criogênico · +22 Exploração em Solo',
+    stage3SecHint: 'Isolamento Criogênico · +22 Exploração em Solo',
     stage3SecEquip: { category: 'suit', itemId: 'prot_frio' },
     stage3SecMod: { explorerBonus: 22 },
   },
@@ -995,20 +923,17 @@ export const SPECIES_STAGE3_CHOICES: Record<string, VisualNovelChoice[]> = Objec
   Object.keys(SPECIES_PACKS).map((speciesId) => {
     const sp = SPECIES_BY_ID[speciesId];
     const pack = SPECIES_PACKS[speciesId];
-    const hullDef = HULLS_BY_ID[pack.hullId];
-    const conDef = CONSUMABLES_BY_ID[pack.consumableId];
+    const hullMeta = getCanonicalItemMeta('hull', pack.hullId);
+    const conMeta = getCanonicalItemMeta('consumable', pack.consumableId);
     const choices: VisualNovelChoice[] = [
       {
         id: `sp3_${speciesId}_ship`,
-        label: hullDef ? `Nave Exclusiva: ${hullDef.name}` : `Nave Especial Exclusiva da Raça`,
-        categoryTag: `Nave Exclusiva ${sp.name}`,
+        label: hullMeta.name,
+        categoryTag: `Nave · ${sp.name}`,
+        itemDescription: hullMeta.shortDescription,
         previewHullId: pack.hullId,
-        hint: hullDef
-          ? `Casco ${hullDef.maxHull} · Blindagem ${hullDef.armor} · Compartimento ${hullDef.cargoCapacity} · Escudos ${hullDef.defenseSlots} · Velocidade ${hullDef.speed}`
-          : `Recebe & assume o casco exclusivo de ${sp.name}`,
-        consequenceText: hullDef
-          ? `${hullDef.description} Substitui a Balsa Civil mantendo seus módulos.`
-          : `O estaleiro entrega sua embarcação exclusiva ${sp.name}, transferindo seus módulos para o novo casco!`,
+        hint: hullMeta.mechanicalEffect ?? undefined,
+        consequenceText: hullMeta.mechanicalEffect ?? hullMeta.shortDescription,
         effects: {
           giveHullId: pack.hullId,
         },
@@ -1016,15 +941,12 @@ export const SPECIES_STAGE3_CHOICES: Record<string, VisualNovelChoice[]> = Objec
       },
       {
         id: `sp3_${speciesId}_consumable`,
-        label: conDef ? `4× ${conDef.name} (${sp.name})` : `Arsenal de Consumíveis Exclusivos (${sp.name})`,
-        categoryTag: `Consumível Exclusivo`,
+        label: `4× ${conMeta.name}`,
+        categoryTag: `Consumível · ${sp.name}`,
+        itemDescription: conMeta.shortDescription,
         previewEquipment: { category: 'consumable', itemId: pack.consumableId },
-        hint: conDef
-          ? `4× ${conDef.name} · 2× Kit de Reparo`
-          : `4× Consumível Exclusivo da raça · 2× Kit de Reparo`,
-        consequenceText: conDef
-          ? `Efeito do consumível exclusivo: ${conDef.description} (usável direto no painel de combate ou na nave).`
-          : `Um arsenal exclusivo de consumíveis ${sp.name} é carregado para emergências de combate e viagem.`,
+        hint: `4× ${conMeta.name} · 2× Kit de Reparo`,
+        consequenceText: conMeta.mechanicalEffect ?? conMeta.shortDescription,
         effects: {
           giveConsumables: {
             [pack.consumableId]: 4,
@@ -1062,50 +984,15 @@ export const SPECIES_STAGE3_CHOICES: Record<string, VisualNovelChoice[]> = Objec
 
 const STYLE_GIFT_MAP: Record<
   FactionTechStyle,
-  { category: 'weapon' | 'shield' | 'extractor' | 'utility' | 'suit'; itemId: string; label: string; desc: string }
+  { category: 'weapon' | 'shield' | 'extractor' | 'utility' | 'suit'; itemId: string }
 > = {
-  militar: {
-    category: 'weapon',
-    itemId: 'bateria_misseis_termicos',
-    label: 'Bateria de Mísseis Térmicos',
-    desc: 'Arma Nv 2 (22 DPS Míssil, Alcance 23)',
-  },
-  mercantil: {
-    category: 'utility',
-    itemId: 'rebocador_mercantil_mk2',
-    label: 'Contêiner Gravitacional Mercantil',
-    desc: 'Módulo Nv 3 (+90 Carga permanente no compartimento de carga)',
-  },
-  pesquisadores: {
-    category: 'shield',
-    itemId: 'escudo_refrator_prisma',
-    label: 'Escudo Refrator Prisma',
-    desc: 'Escudo Nv 2 (+65 Cap., 65% anti-laser, 12% reflexão)',
-  },
-  silicoide: {
-    category: 'shield',
-    itemId: 'barreira_gravitacional_cinetica',
-    label: 'Barreira Gravitacional Cinética',
-    desc: 'Escudo Nv 2 (+75 Cap., 68% anti-cinética, 45% anti-míssil)',
-  },
-  gasosa: {
-    category: 'weapon',
-    itemId: 'projetor_plasma_vorticial',
-    label: 'Projetor de Plasma Vorticial',
-    desc: 'Arma Nv 2 (19 DPS Plasma contra escudos)',
-  },
-  criogenica: {
-    category: 'weapon',
-    itemId: 'feixe_criogenico_pressao',
-    label: 'Feixe Criogênico Subzero',
-    desc: 'Arma Nv 2 (20 DPS Laser Criogênico)',
-  },
-  radioativa: {
-    category: 'suit',
-    itemId: 'prot_radiacao',
-    label: 'Blindagem Anti-Radiação',
-    desc: 'Traje de Proteção Nv 3 (-65% dano por radiação intensa)',
-  },
+  militar: { category: 'weapon', itemId: 'bateria_misseis_termicos' },
+  mercantil: { category: 'utility', itemId: 'rebocador_mercantil_mk2' },
+  pesquisadores: { category: 'shield', itemId: 'escudo_refrator_prisma' },
+  silicoide: { category: 'shield', itemId: 'barreira_gravitacional_cinetica' },
+  gasosa: { category: 'weapon', itemId: 'projetor_plasma_vorticial' },
+  criogenica: { category: 'weapon', itemId: 'feixe_criogenico_pressao' },
+  radioativa: { category: 'suit', itemId: 'prot_radiacao' },
 };
 
 const AXIS_BONUS_SPEC: Record<

@@ -115,7 +115,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* Bottom-left Game Version */}
       <div className="absolute bottom-6 left-6 sm:bottom-10 sm:left-10 z-10">
         <span className="inline-block px-3 py-1.5 rounded-lg bg-slate-950/75 border border-slate-700/80 text-sm font-mono font-semibold text-cyan-200 backdrop-blur-xs">
-          v2.0.3
+          v2.0.4
         </span>
       </div>
 

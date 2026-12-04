@@ -94,7 +94,7 @@ export const SpeciesIllustration: React.FC<{
   name: string;
   gender?: CharacterGender;
   objectPositionClass?: string;
-}> = ({ speciesId, name, gender = 'M', objectPositionClass = 'object-center' }) => {
+}> = React.memo(({ speciesId, name, gender = 'M', objectPositionClass = 'object-center' }) => {
   const pair = SPECIES_PORTRAIT_IMAGES[speciesId];
   const imageUrl = pair ? pair[gender] ?? pair.M : undefined;
   const [imgFailed, setImgFailed] = useState(false);
@@ -117,7 +117,7 @@ export const SpeciesIllustration: React.FC<{
       loading="lazy"
     />
   );
-};
+});
 
 interface CreatureCardProps {
   cardId: string;
@@ -131,7 +131,7 @@ interface CreatureCardProps {
   allowAiGeneration?: boolean;
 }
 
-export const CreatureCard: React.FC<CreatureCardProps> = ({
+export const CreatureCard: React.FC<CreatureCardProps> = React.memo(({
   cardId,
   kind,
   name,
@@ -158,4 +158,4 @@ export const CreatureCard: React.FC<CreatureCardProps> = ({
       )}
     </div>
   );
-};
+});

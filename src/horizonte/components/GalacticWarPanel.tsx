@@ -25,11 +25,11 @@ import { HULLS_BY_ID, RESOURCES_BY_ID } from '../data/items';
 import { KNOWN_GALAXY_SYSTEMS } from '../data/universe';
 import { computeShipTechLevel, computeSquadronBonus } from '../engine/combat';
 import {
+  buildAllFactionsMilitaryPower,
+  buildAllFactionsOwnedSystemCounts,
   computeSurrenderProbability,
-  factionMilitaryPower,
   GALACTIC_CYCLE_DURATION_SEC,
   getEffectiveSystemSummary,
-  getFactionOwnedSystems,
   normalizeFactionAlliances,
   warAdvanceChance,
 } from '../engine/galacticWar';
@@ -42,7 +42,60 @@ import {
   getWildSystemsNearFaction,
   normalizeFactionCommand,
 } from '../engine/factionRanks';
-import { FactionCrest } from './SpriteArt';
+import { useCycleClock } from '../engine/cycleClock';
+import { FactionCrest, FactionFlag } from './SpriteArt';
+import { HUD_METRIC_COLORS } from '../utils/formatting';
+import { RarityBadge } from './TechCategoryBadge';
+
+const WarCycleCountdown: React.FC<{
+  galacticCycle: number;
+  fallbackElapsedSec: number;
+  onAdvanceCycle: () => void;
+}> = React.memo(({ galacticCycle, fallbackElapsedSec, onAdvanceCycle }) => {
+  const liveClock = useCycleClock(galacticCycle, fallbackElapsedSec);
+  const effectiveElapsed =
+    liveClock.cycle === galacticCycle ? liveClock.elapsedSec : fallbackElapsedSec;
+  const cyclePct = Math.min(
+    100,
+    Math.round((effectiveElapsed / GALACTIC_CYCLE_DURATION_SEC) * 100)
+  );
+  const remainingSec = Math.max(
+    0,
+    Math.ceil(GALACTIC_CYCLE_DURATION_SEC - effectiveElapsed)
+  );
+  const remainingMin = Math.floor(remainingSec / 60);
+  const remainingRemSec = remainingSec % 60;
+  const remainingLabel = `${String(remainingMin).padStart(2, '0')}:${String(remainingRemSec).padStart(2, '0')}`;
+
+  return (
+    <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2">
+          <Clock className={`w-3.5 h-3.5 ${HUD_METRIC_COLORS.cycle.icon}`} />
+          <span className="font-semibold text-white">
+            Ciclo Galáctico <span className={`font-mono-tabular ${HUD_METRIC_COLORS.cycle.text}`}>#{galacticCycle}</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className={`text-xs ${HUD_METRIC_COLORS.cycle.text} font-mono-tabular`}>{remainingLabel}</span>
+          <button
+            type="button"
+            onClick={onAdvanceCycle}
+            className="px-3 py-1 rounded-lg bg-violet-500 hover:bg-violet-400 text-white font-semibold text-[18px] cursor-pointer"
+          >
+            Avançar Ciclo
+          </button>
+        </div>
+      </div>
+      <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+        <div
+          className={`h-full ${HUD_METRIC_COLORS.cycle.bar} transition-all`}
+          style={{ width: `${cyclePct}%` }}
+        />
+      </div>
+    </div>
+  );
+});
 
 interface GalacticWarPanelProps {
   campaign: PlayerCampaignState;
@@ -69,7 +122,7 @@ interface GalacticWarPanelProps {
   };
 }
 
-export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
+export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = React.memo(({
   campaign,
   onClose,
   onAdvanceCycle,
@@ -98,13 +151,56 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
     }
   }, [tutorialSync]);
 
+  const isComandoTab = filterMode === 'comando';
   const chosenFaction = FACTIONS_BY_ID[campaign.chosenFactionId];
-  const rankInfo = useMemo(() => getPlayerFactionRank(campaign), [campaign]);
+  const rankInfo = useMemo(
+    () => getPlayerFactionRank(campaign),
+    [
+      campaign.chosenFactionId,
+      campaign.factionRenown,
+      campaign.systemOwnerOverrides,
+      campaign.factionCommand,
+      campaign.galacticFederationActive,
+      campaign.planetOverrides,
+      campaign.missions,
+    ]
+  );
   const factionCmd = useMemo(() => normalizeFactionCommand(campaign.factionCommand), [campaign.factionCommand]);
-  const wildCandidates = useMemo(() => getWildSystemsNearFaction(campaign), [campaign]);
-  const rivalFactions = useMemo(() => getAvailableFactionRivals(campaign), [campaign]);
-  const squadronStatus = useMemo(() => computeSquadronBonus(campaign), [campaign]);
-  const collectibleResources = useMemo(() => getRank3CollectibleResources(campaign), [campaign]);
+  const wildCandidates = useMemo(
+    () => (isComandoTab ? getWildSystemsNearFaction(campaign) : []),
+    [
+      isComandoTab,
+      campaign.chosenFactionId,
+      campaign.systemOwnerOverrides,
+      campaign.galacticFederationActive,
+      campaign.galacticWars,
+      campaign.factionAlliances,
+    ]
+  );
+  const rivalFactions = useMemo(
+    () => (isComandoTab ? getAvailableFactionRivals(campaign) : []),
+    [isComandoTab, campaign.chosenFactionId, campaign.activeWars]
+  );
+  const squadronStatus = useMemo(
+    () => (isComandoTab ? computeSquadronBonus(campaign) : { active: false, bonusPct: 0, ships: [] }),
+    [
+      isComandoTab,
+      campaign.factionRenown,
+      campaign.chosenFactionId,
+      campaign.factionCommand,
+      campaign.activeShipUid,
+      campaign.ships,
+    ]
+  );
+  const collectibleResources = useMemo(
+    () => (isComandoTab ? getRank3CollectibleResources(campaign) : []),
+    [
+      isComandoTab,
+      campaign.chosenFactionId,
+      campaign.systemOwnerOverrides,
+      campaign.planetOverrides,
+    ]
+  );
 
   const reserveShips = useMemo(
     () => campaign.ships.filter((s) => s.uid !== campaign.activeShipUid),
@@ -112,8 +208,15 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
   );
 
   const patrolTargetOptions = useMemo(() => {
+    if (!isComandoTab) return [];
     return KNOWN_GALAXY_SYSTEMS.slice(0, 48).map((s) => getEffectiveSystemSummary(s, campaign));
-  }, [campaign]);
+  }, [
+    isComandoTab,
+    campaign.systemOwnerOverrides,
+    campaign.galacticFederationActive,
+    campaign.galacticWars,
+    campaign.factionAlliances,
+  ]);
 
   const [donateResourceId, setDonateResourceId] = useState<string>('');
   const [patrolShipUid, setPatrolShipUid] = useState<string>('');
@@ -180,7 +283,29 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
     () => factionAlliancesMap[campaign.chosenFactionId] ?? [],
     [factionAlliancesMap, campaign.chosenFactionId]
   );
-  const hegemonyCheck = useMemo(() => canInvokeSupremeDecree(campaign), [campaign]);
+  const hegemonyCheck = useMemo(
+    () =>
+      isComandoTab
+        ? canInvokeSupremeDecree(campaign)
+        : { eligible: false, annexTargets: [], canFederate: false, reason: '' },
+    [
+      isComandoTab,
+      campaign.chosenFactionId,
+      campaign.factionRenown,
+      campaign.systemOwnerOverrides,
+      campaign.planetOverrides,
+      campaign.factionCommand,
+      campaign.galacticFederationActive,
+      campaign.hegemonyEnding,
+      campaign.eliminatedFactionIds,
+      campaign.vassals,
+      campaign.consecutiveDefeats,
+      campaign.formalAlliances,
+      campaign.galacticWars,
+      campaign.factionAlliances,
+      campaign.missions,
+    ]
+  );
   const warCountByFaction = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const w of campaign.galacticWars) {
@@ -210,33 +335,22 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
   const pilotedFac = FACTIONS_BY_ID[pilotedFactionId];
 
   const military = useMemo(() => {
-    const ids = new Set<string>();
-    for (const war of campaign.galacticWars) {
-      ids.add(war.factionAId);
-      ids.add(war.factionBId);
-    }
+    const totals = buildAllFactionsMilitaryPower({
+      systemOwnerOverrides: campaign.systemOwnerOverrides,
+      planetOverrides: campaign.planetOverrides,
+    });
     const map: Record<string, number> = {};
-    for (const id of ids) {
-      map[id] = factionMilitaryPower(id, campaign);
+    for (const war of campaign.galacticWars) {
+      if (map[war.factionAId] === undefined) map[war.factionAId] = totals.get(war.factionAId) ?? 0;
+      if (map[war.factionBId] === undefined) map[war.factionBId] = totals.get(war.factionBId) ?? 0;
     }
     return map;
-  }, [campaign]);
+  }, [campaign.galacticWars, campaign.systemOwnerOverrides, campaign.planetOverrides]);
 
-  const ownedCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    if (pilotedFactionId) {
-      counts[pilotedFactionId] = getFactionOwnedSystems(pilotedFactionId, campaign).length;
-    }
-    for (const w of campaign.galacticWars) {
-      if (counts[w.factionAId] === undefined) {
-        counts[w.factionAId] = getFactionOwnedSystems(w.factionAId, campaign).length;
-      }
-      if (counts[w.factionBId] === undefined) {
-        counts[w.factionBId] = getFactionOwnedSystems(w.factionBId, campaign).length;
-      }
-    }
-    return counts;
-  }, [campaign, pilotedFactionId]);
+  const ownedCounts = useMemo(
+    () => buildAllFactionsOwnedSystemCounts({ systemOwnerOverrides: campaign.systemOwnerOverrides }),
+    [campaign.systemOwnerOverrides]
+  );
 
   const sortedWars = useMemo(() => {
     const list = [...campaign.galacticWars];
@@ -268,22 +382,10 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
     return sortedWars;
   }, [sortedWars, pilotedFactionId, filterMode]);
 
-  const cyclePct = Math.min(
-    100,
-    Math.round((campaign.cycleElapsedSec / GALACTIC_CYCLE_DURATION_SEC) * 100)
-  );
-  const remainingSec = Math.max(
-    0,
-    Math.ceil(GALACTIC_CYCLE_DURATION_SEC - campaign.cycleElapsedSec)
-  );
-  const remainingMin = Math.floor(remainingSec / 60);
-  const remainingRemSec = remainingSec % 60;
-  const remainingLabel = `${String(remainingMin).padStart(2, '0')}:${String(remainingRemSec).padStart(2, '0')}`;
-
   return (
-    <div className="h-full flex flex-col gap-2.5 p-2.5 sm:p-3 bg-[#060a14] border-l border-slate-800 text-slate-100 select-none overflow-hidden">
+    <div className="h-full flex flex-col gap-2.5 p-2.5 sm:p-3 bg-[#152036] text-slate-100 select-none overflow-hidden">
       {/* CARD 1: Fixed Non-Minimizable Hero & Cycle Telemetry Card */}
-      <section className="shrink-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
+      <section className="shrink-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -304,37 +406,16 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
           </button>
         </div>
 
-        {/* Cycle Countdown Bar */}
-        <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2">
-              <Clock className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="font-semibold text-white">
-                Ciclo Galáctico <span className="font-mono-tabular text-cyan-300">#{campaign.galacticCycle}</span>
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 font-mono-tabular">{remainingLabel}</span>
-              <button
-                type="button"
-                onClick={onAdvanceCycle}
-                className="px-3 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-[18px] cursor-pointer"
-              >
-                Avançar Ciclo
-              </button>
-            </div>
-          </div>
-          <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-cyan-500 to-sky-400 transition-all"
-              style={{ width: `${cyclePct}%` }}
-            />
-          </div>
-        </div>
+        {/* Cycle Countdown Bar (isolated live subscription) */}
+        <WarCycleCountdown
+          galacticCycle={campaign.galacticCycle}
+          fallbackElapsedSec={campaign.cycleElapsedSec}
+          onAdvanceCycle={onAdvanceCycle}
+        />
       </section>
 
       {/* CARD 2: Filter / Tab Bar Card */}
-      <section className="shrink-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-2 flex flex-wrap items-center gap-1.5">
+      <section className="shrink-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-2xl p-2 flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           data-tutorial-id="war-tab-all"
@@ -387,7 +468,7 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
       </section>
 
       {/* CARD 3: Scrollable Active Content Card */}
-      <section data-tutorial-scroll="war-body" className="flex-1 min-h-0 bg-[#0b1222] border border-slate-800 rounded-2xl p-3.5 overflow-y-auto space-y-3">
+      <section data-tutorial-scroll="war-body" className="flex-1 min-h-0 bg-[#1b2944]/95 border border-slate-600/60 rounded-2xl p-3.5 overflow-y-auto space-y-3">
         {filterMode === 'comando' ? (
           <div className="space-y-3 text-xs">
             {/* Hero Rank Card */}
@@ -398,7 +479,12 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
               <div className="flex items-start justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {chosenFaction && (
-                    <FactionCrest color={chosenFaction.color} axis={chosenFaction.axis} size={36} />
+                    <FactionCrest
+                      factionId={chosenFaction.id}
+                      color={chosenFaction.color}
+                      axis={chosenFaction.axis}
+                      size={42}
+                    />
                   )}
                   <div className="min-w-0">
                     <div className="text-xs uppercase tracking-wider text-slate-400 font-semibold">
@@ -562,7 +648,7 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
 
               {rankInfo.current.rank < 3 ? (
                 <p className="text-sm text-slate-400">
-                  Na Patente 3 (100 Reputação), escolha entre formar um <strong>Esquadrão de até 3 naves</strong> seguindo você (+1% × nível por nave) ou enviar até 3 naves em <strong>Coleta Estratégica</strong> de recursos raros/épicos/lendários nos sistemas da facção.
+                  Na Patente 3 (100 Reputação), escolha entre formar um <strong>Esquadrão de até 3 naves</strong> seguindo você (+1% a +5% por nave conforme raridade) ou enviar até 3 naves em <strong>Coleta Estratégica</strong> de recursos raros/épicos/lendários nos sistemas da facção.
                 </p>
               ) : (
                 <div className="space-y-2.5">
@@ -584,7 +670,7 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
                         )}
                       </div>
                       <p className="text-sm text-slate-400 mt-1 leading-snug">
-                        Até 3 naves acompanham você por toda a galáxia, disparam em combate e dão +1% × nível em Ataque e Escudo.
+                        Até 3 naves acompanham você por toda a galáxia, disparam em combate e dão +1% a +5% por nave conforme raridade.
                       </p>
                     </button>
 
@@ -669,19 +755,19 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
                             {reserveShips.map((s) => {
                               const isSelected = linkedUids.includes(s.uid);
                               const onLegacyPatrol = factionCmd.activePatrol?.shipUid === s.uid;
-                              const sLv = computeShipTechLevel(s);
+                              const sHull = HULLS_BY_ID[s.hullId];
                               return (
                                 <div
                                   key={s.uid}
                                   className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-lg px-2.5 py-1.5"
                                 >
                                   <div className="min-w-0">
-                                    <div className="font-medium text-sm text-white truncate">
-                                      {s.customName}{' '}
-                                      <span className="text-xs text-cyan-300 font-mono-tabular">Nível {sLv}</span>
+                                    <div className="font-medium text-sm text-white flex items-center gap-1.5 flex-wrap">
+                                      <span className="truncate">{s.customName}</span>
+                                      {sHull && <RarityBadge rarity={sHull.rarity} />}
                                     </div>
                                     <div className="text-xs text-slate-400 truncate">
-                                      {HULLS_BY_ID[s.hullId]?.name ?? s.hullId}
+                                      {sHull?.name ?? s.hullId}
                                     </div>
                                   </div>
                                   <button
@@ -724,20 +810,22 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
                           const linked = (factionCmd.squadronShipUids ?? []).includes(s.uid);
                           const onLegacyPatrol = factionCmd.activePatrol?.shipUid === s.uid;
                           const sLv = computeShipTechLevel(s);
+                          const sHull = HULLS_BY_ID[s.hullId];
                           return (
                             <div
                               key={s.uid}
                               className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-lg px-2.5 py-1.5"
                             >
                               <div className="min-w-0">
-                                <div className="font-medium text-sm text-white truncate">
-                                  {s.customName}{' '}
+                                <div className="font-medium text-sm text-white flex items-center gap-1.5 flex-wrap">
+                                  <span className="truncate">{s.customName}</span>
+                                  {sHull && <RarityBadge rarity={sHull.rarity} />}
                                   <span className="text-xs text-sky-300 font-mono-tabular">
-                                    Nível {sLv} (+{sLv}%)
+                                    (+{sLv}%)
                                   </span>
                                 </div>
                                 <div className="text-xs text-slate-400 truncate">
-                                  {HULLS_BY_ID[s.hullId]?.name ?? s.hullId}
+                                  {sHull?.name ?? s.hullId}
                                 </div>
                               </div>
                               <button
@@ -1027,7 +1115,10 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
                             key={vId}
                             className="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-lg px-2.5 py-1.5"
                           >
-                            <span className="font-semibold text-white">{FACTIONS_BY_ID[vId]?.name ?? vId}</span>
+                            <span className="font-semibold text-white inline-flex items-center gap-2 min-w-0">
+                              <FactionFlag factionId={vId} size={22} />
+                              <span className="truncate">{FACTIONS_BY_ID[vId]?.name ?? vId}</span>
+                            </span>
                             <span className="px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/40 text-purple-200 text-xs font-semibold uppercase">
                               {vInfo.statute === 'protetorado'
                                 ? 'Protetorado (10%)'
@@ -1348,7 +1439,7 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
                   {/* Faction VS Header */}
                   <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <FactionCrest color={facB.color} axis={facB.axis} size={30} />
+                      <FactionCrest factionId={facB.id} color={facB.color} axis={facB.axis} size={36} />
                       <div className="min-w-0">
                         <div className="text-sm font-bold truncate" style={{ color: facB.color }}>
                           {facB.name}
@@ -1404,7 +1495,7 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
                           </span>
                         </div>
                       </div>
-                      <FactionCrest color={facA.color} axis={facA.axis} size={30} />
+                      <FactionCrest factionId={facA.id} color={facA.color} axis={facA.axis} size={36} />
                     </div>
                   </div>
 
@@ -1460,4 +1551,5 @@ export const GalacticWarPanel: React.FC<GalacticWarPanelProps> = ({
       </section>
     </div>
   );
-};
+});
+

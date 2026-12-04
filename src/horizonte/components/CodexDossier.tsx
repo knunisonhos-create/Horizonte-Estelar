@@ -21,9 +21,14 @@ import type { FactionTechStyle, LifeFormId, PlayerCampaignState } from '../types
 import { PLANET_TYPES_BY_CODE } from '../data/planets';
 import { RESOURCES_BY_ID } from '../data/items';
 import { SPECIAL_ABILITIES_BY_ID } from '../data/originPerks';
-import { getActiveTechCategory, RARITY_STYLES, TECH_CATEGORY_META } from '../utils/formatting';
+import {
+  getActiveTechCategory,
+  getCanonicalItemMeta,
+  RARITY_STYLES,
+  TECH_CATEGORY_META,
+} from '../utils/formatting';
 import { CreatureCard } from './CreatureCard';
-import { EquipmentSprite, ResourceSprite } from './SpriteArt';
+import { EquipmentSprite, FactionFlag, HullSprite, ResourceSprite } from './SpriteArt';
 
 export type CodexItemCategory =
   | 'hull'
@@ -86,12 +91,14 @@ export function CodexDossier({
   let chips: Array<{ label: string; className: string }> = [];
   let cover: string | null = null;
   let portrait: { cardId: string; kind: 'species' | 'creature'; name: string; lifeFormId: LifeFormId; description: string } | null = null;
+  let factionFlagId: string | null = null;
   let itemSprite: { category: CodexItemCategory; id: string } | null = null;
 
   if (detail.kind === 'faction') {
     const fac = FACTIONS_BY_ID[detail.id];
     const sp = fac ? SPECIES_BY_ID[fac.speciesId] : undefined;
     const dossier = fac ? FACTION_DOSSIERS[fac.id] : undefined;
+    factionFlagId = fac?.id ?? null;
     title = fac?.name ?? 'Facção';
     kicker = 'Dossiê Diplomático';
     titleClass = 'text-white';
@@ -427,19 +434,28 @@ export function CodexDossier({
       ];
     }
   } else if (detail.kind === 'item') {
-    const tone = rarityTone(detail.rarity);
-    const techMeta = detail.techCategory ? TECH_CATEGORY_META[detail.techCategory] : undefined;
     const activeTech = campaign ? getActiveTechCategory(campaign) : undefined;
-    const isAffinity = Boolean(detail.techCategory && activeTech && detail.techCategory === activeTech);
-    title = detail.name;
-    kicker = detail.typeLabel ? `Catálogo · ${detail.typeLabel}` : 'Peça de arsenal';
+    const canonical = detail.itemCategory
+      ? getCanonicalItemMeta(detail.itemCategory, detail.id, activeTech)
+      : null;
+    const resolvedRarity = canonical?.rarity ?? detail.rarity;
+    const resolvedTechCat = canonical?.factionStyle ?? detail.techCategory;
+    const resolvedTypeLabel = canonical?.categoryLabel ?? detail.typeLabel;
+    const resolvedDesc = canonical?.shortDescription ?? detail.description;
+    const resolvedEffect = canonical ? canonical.mechanicalEffect : detail.extra ?? null;
+    const resolvedPrice = canonical?.price ?? detail.price;
+    const tone = rarityTone(resolvedRarity);
+    const techMeta = resolvedTechCat ? TECH_CATEGORY_META[resolvedTechCat] : undefined;
+    const isAffinity = Boolean(resolvedTechCat && activeTech && resolvedTechCat === activeTech);
+    title = canonical?.name ?? detail.name;
+    kicker = resolvedTypeLabel ? `Catálogo · ${resolvedTypeLabel}` : 'Peça de arsenal';
     titleClass = tone.text;
     if (detail.itemCategory) {
       itemSprite = { category: detail.itemCategory, id: detail.id };
     }
     paragraphs = [
-      detail.description,
-      detail.extra ?? '',
+      resolvedDesc,
+      resolvedEffect ? `[${resolvedEffect}]` : '',
       techMeta
         ? `${techMeta.label}: ${techMeta.synergyHint}.${
             isAffinity
@@ -447,12 +463,12 @@ export function CodexDossier({
               : ''
           }`
         : '',
-      detail.price != null
-        ? `Valor base de catálogo: ${detail.price.toLocaleString('pt-BR')} créditos. O preço real varia conforme o mercado local.`
+      resolvedPrice != null
+        ? `Valor base de catálogo: ${resolvedPrice.toLocaleString('pt-BR')} créditos. O preço real varia conforme o mercado local.`
         : '',
     ].filter(Boolean);
     chips = [
-      ...(detail.typeLabel ? [{ label: detail.typeLabel, className: 'border-cyan-400/40 bg-cyan-500/10 text-cyan-200' }] : []),
+      ...(resolvedTypeLabel ? [{ label: resolvedTypeLabel, className: 'border-cyan-400/40 bg-cyan-500/10 text-cyan-200' }] : []),
       { label: tone.label, className: tone.badge },
       ...(techMeta
         ? [{ label: `${techMeta.label}${isAffinity ? ' ★' : ''}`, className: techMeta.badge }]
@@ -468,6 +484,7 @@ export function CodexDossier({
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#050914] via-[#050914]/75 to-[#050914]/20" />
         <div className="relative p-4 flex items-start gap-3">
+          {factionFlagId && <FactionFlag factionId={factionFlagId} size={76} />}
           {portrait && (
             <CreatureCard
               cardId={portrait.cardId}
@@ -482,6 +499,8 @@ export function CodexDossier({
           {itemSprite && (
             itemSprite.category === 'resource' ? (
               <ResourceSprite resourceId={itemSprite.id} size={72} />
+            ) : itemSprite.category === 'hull' ? (
+              <HullSprite hullId={itemSprite.id} size={72} />
             ) : (
               <EquipmentSprite category={itemSprite.category} itemId={itemSprite.id} size={72} />
             )
